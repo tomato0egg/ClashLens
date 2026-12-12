@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ClashLens</AssemblyName>
+    <RootNamespace>ClashLens.Desktop</RootNamespace>
+    <Version>1.3.1</Version>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ClashLens.Desktop.Core\ClashLens.Desktop.Core.csproj" />
+    <EmbeddedResource Include="Assets\ClashLensCore.exe" LogicalName="ClashLensCore.exe" />
+    <EmbeddedResource Include="Assets\WinDivert.dll" LogicalName="WinDivert.dll" />
+    <EmbeddedResource Include="Assets\WinDivert64.sys" LogicalName="WinDivert64.sys" />
+    <EmbeddedResource Include="Assets\WinDivert-LICENSE.txt" LogicalName="WinDivert-LICENSE.txt" />
+    <EmbeddedResource Include="Assets\WinDivert-README.txt" LogicalName="WinDivert-README.txt" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,25 @@
+# Go and desktop build outputs
+/build/
+**/bin/
+**/obj/
+*.exe
+*.test
+*.test.exe
+*.pdb
+
+# Local settings, diagnostics and temporary files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.log
+*.dmp
+*.tmp
+__pycache__/
+.DS_Store
+Thumbs.db
+
+# Release archives are published separately from source control.
+*.zip
+!third_party/WinDivert-2.2.2-source.zip

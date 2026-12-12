@@ -1,0 +1,6 @@
+* text=auto
+*.dll -text
+*.sys -text
+*.zip -text
+*.png -text
+*.ico -text
