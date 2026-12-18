@@ -6,16 +6,13 @@
         FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True"
         WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing" PreviewKeyDown="Window_PreviewKeyDown">
   <Window.Resources>
-    <SolidColorBrush x:Key="SidebarBrush" Color="#122439" />
-    <SolidColorBrush x:Key="SidebarTextBrush" Color="#F0F6FD" />
-    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#AFC3D9" />
+    <SolidColorBrush x:Key="SidebarBrush" Color="#EEF1EB" />
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#213532" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#526663" />
     <Style TargetType="Border" x:Key="MetricCard">
-      <Setter Property="Background" Value="{StaticResource PanelBrush}" />
       <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
-      <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="9" />
-      <Setter Property="Padding" Value="11,7" />
-      <Setter Property="Margin" Value="0,0,8,0" />
+      <Setter Property="BorderThickness" Value="0,0,1,0" />
+      <Setter Property="Padding" Value="10,7" />
     </Style>
     <Style TargetType="ListBoxItem" x:Key="AppListItem">
       <Setter Property="Padding" Value="0" />
@@ -30,8 +27,8 @@
             <ContentPresenter />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#1A3048" /></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#243D58" /><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="#5DA8AD" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#E5ECE3" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#DCE9DF" /><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="#A9C5B6" /></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -48,9 +45,9 @@
             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#243D58" /></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#34536E" /></Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavChrome" Property="BorderBrush" Value="#6DDACC" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#DCE9DF" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#D1E4D7" /></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavChrome" Property="BorderBrush" Value="#176C60" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value></Setter>
@@ -60,7 +57,7 @@
       <Setter Property="FontSize" Value="12" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Style.Triggers>
-        <DataTrigger Binding="{Binding Assessment.Level}" Value="info"><Setter Property="Foreground" Value="#475569" /></DataTrigger>
+        <DataTrigger Binding="{Binding Assessment.Level}" Value="info"><Setter Property="Foreground" Value="#526663" /></DataTrigger>
         <DataTrigger Binding="{Binding Assessment.Level}" Value="ok"><Setter Property="Foreground" Value="{StaticResource SuccessBrush}" /></DataTrigger>
         <DataTrigger Binding="{Binding Assessment.Level}" Value="error"><Setter Property="Foreground" Value="{StaticResource ErrorBrush}" /></DataTrigger>
       </Style.Triggers>
@@ -68,7 +65,7 @@
   </Window.Resources>
   <Grid>
     <Grid.ColumnDefinitions><ColumnDefinition Width="218" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="DetailsColumn" Width="0" /></Grid.ColumnDefinitions>
-    <Border Background="{StaticResource SidebarBrush}" TextElement.Foreground="{StaticResource SidebarTextBrush}">
+    <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" TextElement.Foreground="{StaticResource SidebarTextBrush}">
       <Grid Margin="12,21,12,14">
         <Grid.RowDefinitions><RowDefinition Height="62" /><RowDefinition Height="Auto" /><RowDefinition Height="40" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Top">
@@ -90,7 +87,7 @@
           <ListBox.ItemTemplate><DataTemplate>
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="34" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-              <Border Width="32" Height="32" CornerRadius="7" Background="#F1F5F9" VerticalAlignment="Center">
+              <Border Width="32" Height="32" CornerRadius="7" Background="#EEF2EC" VerticalAlignment="Center">
                 <Grid>
                   <Image Source="{Binding IconSource, FallbackValue={x:Null}}" Width="24" Height="24" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality">
                     <Image.Style><Style TargetType="Image"><Setter Property="Visibility" Value="Visible" /><Style.Triggers><DataTrigger Binding="{Binding IconSource, FallbackValue={x:Null}}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers></Style></Image.Style>
@@ -104,13 +101,13 @@
                 <TextBlock FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"><TextBlock.Text><PriorityBinding><Binding Path="DisplayName" /><Binding Path="Name" /></PriorityBinding></TextBlock.Text></TextBlock>
                 <TextBlock Text="{Binding Detail}" Foreground="{StaticResource SidebarMutedBrush}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding HealthLabel}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
-                  <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HealthLevel}" Value="ok"><Setter Property="Foreground" Value="#72E3BF" /></DataTrigger><DataTrigger Binding="{Binding HealthLevel}" Value="error"><Setter Property="Foreground" Value="#FCA5A5" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                  <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HealthLevel}" Value="ok"><Setter Property="Foreground" Value="#166A51" /></DataTrigger><DataTrigger Binding="{Binding HealthLevel}" Value="error"><Setter Property="Foreground" Value="#9E3737" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>
               </StackPanel>
             </Grid>
           </DataTemplate></ListBox.ItemTemplate>
         </ListBox>
-        <Border Grid.Row="4" BorderBrush="#2B435D" BorderThickness="0,1,0,0" Padding="8,14,8,0" Margin="0,10,0,0">
+        <Border Grid.Row="4" BorderBrush="#D6DFD6" BorderThickness="0,1,0,0" Padding="8,14,8,0" Margin="0,10,0,0">
           <StackPanel><TextBlock Text="只读观察" FontWeight="SemiBold" /><TextBlock Text="不修改代理或系统路由" Foreground="{StaticResource SidebarMutedBrush}" FontSize="12" Margin="0,5,0,0" /></StackPanel>
         </Border>
       </Grid>
@@ -154,32 +151,34 @@
           </Grid>
         </Grid>
       </Border>
-      <UniformGrid Grid.Row="2" Columns="4" Margin="0,10,-8,10" AutomationProperties.Name="实时概览">
+      <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Margin="0,9,0,10">
+      <UniformGrid Columns="4" AutomationProperties.Name="实时概览">
         <Border Style="{StaticResource MetricCard}">
           <StackPanel>
             <TextBlock Text="活动连接" Foreground="{StaticResource MutedBrush}" FontSize="11" />
-            <TextBlock x:Name="ActiveCountText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,1,0,0" />
+            <TextBlock x:Name="ActiveCountText" Text="0" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource TextBrush}" Margin="0,1,0,0" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource MetricCard}">
           <StackPanel>
             <TextBlock Text="确认代理" Foreground="{StaticResource MutedBrush}" FontSize="11" />
-            <TextBlock x:Name="ProxyCountText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,1,0,0" />
+            <TextBlock x:Name="ProxyCountText" Text="0" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,1,0,0" />
           </StackPanel>
         </Border>
         <Border Style="{StaticResource MetricCard}">
           <StackPanel>
             <TextBlock Text="确认直连" Foreground="{StaticResource MutedBrush}" FontSize="11" />
-            <TextBlock x:Name="DirectCountText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,1,0,0" />
+            <TextBlock x:Name="DirectCountText" Text="0" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource SuccessBrush}" Margin="0,1,0,0" />
           </StackPanel>
         </Border>
-        <Border Style="{StaticResource MetricCard}">
+        <Border Style="{StaticResource MetricCard}" BorderThickness="0">
           <StackPanel>
             <TextBlock Text="策略提醒" Foreground="{StaticResource MutedBrush}" FontSize="11" />
-            <TextBlock x:Name="AttentionCountText" Text="0" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0" />
+            <TextBlock x:Name="AttentionCountText" Text="0" FontSize="19" FontWeight="SemiBold" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0" />
           </StackPanel>
         </Border>
       </UniformGrid>
+      </Border>
       <Grid Grid.Row="3" Margin="0,0,0,12">
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="152" /></Grid.ColumnDefinitions>
@@ -200,13 +199,13 @@
       </Grid>
       <Border Grid.Row="4" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
         <Grid>
-          <Grid.RowDefinitions><RowDefinition Height="44" /><RowDefinition Height="*" /><RowDefinition Height="42" /></Grid.RowDefinitions>
+          <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="*" /><RowDefinition Height="38" /></Grid.RowDefinitions>
           <Grid Margin="14,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-            <TextBlock Text="连接记录" FontWeight="SemiBold" VerticalAlignment="Center" />
+            <TextBlock Text="连接记录" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock x:Name="VisibleConnectionCountText" Grid.Column="1" Text="0 条" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" />
           </Grid>
-          <DataGrid x:Name="ConnectionsGrid" AutomationProperties.AutomationId="ConnectionsGrid" AutomationProperties.Name="连接记录" Grid.Row="1" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" SelectionChanged="ConnectionsGrid_SelectionChanged" PreviewMouseLeftButtonUp="ConnectionsGrid_PreviewMouseLeftButtonUp" RowHeight="46" CanUserReorderColumns="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <DataGrid x:Name="ConnectionsGrid" AutomationProperties.AutomationId="ConnectionsGrid" AutomationProperties.Name="连接记录" Grid.Row="1" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" SelectionChanged="ConnectionsGrid_SelectionChanged" PreviewMouseLeftButtonUp="ConnectionsGrid_PreviewMouseLeftButtonUp" RowHeight="44" CanUserReorderColumns="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
             <DataGrid.Columns>
               <DataGridTemplateColumn Header="应用" Width="1.1*" MinWidth="95" SortMemberPath="App">
                 <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center">
@@ -266,7 +265,7 @@
       </Border>
       <TextBlock x:Name="VersionText" Grid.Row="5" Text="本机监控 · 默认每 5 秒刷新 · 后台持续采集" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Grid>
-    <Border x:Name="DetailsPane" Grid.Column="2" Visibility="Collapsed" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+    <Border x:Name="DetailsPane" Grid.Column="2" Visibility="Collapsed" Background="{StaticResource PanelRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="64" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid Margin="18,0,14,0">
@@ -281,14 +280,14 @@
                 <TextBlock Text="访问目标" Style="{StaticResource SectionLabel}" Margin="0,0,0,5" />
                 <TextBlock x:Name="DetailDestination" Text="选择一条连接" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="25" />
             <TextBlock x:Name="DetailAddress" Text="目标 IP 与端口" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,7,0,0" TextWrapping="Wrap" />
-            <Border x:Name="DetailStatusBadge" Background="#F1F5F9" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" HorizontalAlignment="Left" Margin="0,13,0,0">
+            <Border x:Name="DetailStatusBadge" Background="#EEF2EC" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="8,4" HorizontalAlignment="Left" Margin="0,13,0,0">
               <TextBlock x:Name="DetailStatusText" Text="观察中" Foreground="{StaticResource MutedBrush}" FontSize="12" FontWeight="SemiBold" />
             </Border>
             <TextBlock x:Name="DetailReason" Text="" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="19" Margin="0,8,0,0" />
               </StackPanel>
             </Border>
             <TextBlock Text="代理路径与规则" Style="{StaticResource SectionLabel}" Margin="0,16,0,7" />
-            <Border Background="{StaticResource PanelRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="12">
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="DetailNode" Text="—" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock x:Name="DetailChain" Text="暂无链路补充信息" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="19" Margin="0,7,0,0" />
@@ -296,7 +295,7 @@
               </StackPanel>
             </Border>
             <TextBlock Text="连接与流量" Style="{StaticResource SectionLabel}" Margin="0,16,0,7" />
-            <Border Background="{StaticResource PanelRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,4">
+            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,4">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="85" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>

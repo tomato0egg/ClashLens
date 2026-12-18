@@ -60,7 +60,51 @@ jobs:
                 throw "The demo UI did not expose a visible $controlId"
               }
             }
-            Write-Host 'WPF demo window appeared and remained responsive; application and connection sections are visible.'
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class ClashLensDemoWindow {
+            [DllImport("user32.dll")]
+            public static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x, int y, int width, int height, uint flags);
+            [DllImport("user32.dll")]
+            public static extern bool PrintWindow(IntPtr handle, IntPtr target, uint flags);
+          }
+          '@
+            [void][ClashLensDemoWindow]::SetWindowPos($desktop.MainWindowHandle, [IntPtr]::Zero, 0, 0, 1040, 640, 0x16)
+            Start-Sleep -Milliseconds 600
+            $scroll = $control.GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern)
+            if (-not $scroll.Current.VerticallyScrollable) { throw 'Demo connection grid did not expose its vertical scroll range' }
+            $beforeScroll = $scroll.Current.VerticalScrollPercent
+            $scroll.Scroll([Windows.Automation.ScrollAmount]::NoAmount, [Windows.Automation.ScrollAmount]::SmallIncrement)
+            Start-Sleep -Milliseconds 250
+            if ($scroll.Current.VerticalScrollPercent -le $beforeScroll) { throw 'Demo connection grid did not scroll' }
+            $scroll.SetScrollPercent([Windows.Automation.ScrollPattern]::NoScroll, 0)
+            Write-Host 'WPF demo window responsive; connection table scroll changed the vertical position.'
+            try {
+              Add-Type -AssemblyName System.Drawing.Common
+              $box = $window.Current.BoundingRectangle
+              $bitmap = [Drawing.Bitmap]::new([int]$box.Width,[int]$box.Height)
+              try {
+                $graphics = [Drawing.Graphics]::FromImage($bitmap)
+                try {
+                  $dc = $graphics.GetHdc()
+                  try { $drawn = [ClashLensDemoWindow]::PrintWindow($desktop.MainWindowHandle, $dc, 2) }
+                  finally { $graphics.ReleaseHdc($dc) }
+                } finally { $graphics.Dispose() }
+                if ($drawn) {
+                  $stream = [IO.MemoryStream]::new()
+                  try {
+                    $bitmap.Save($stream, [Drawing.Imaging.ImageFormat]::Png)
+                    $encoded = [Convert]::ToBase64String($stream.ToArray())
+                    if ($encoded.Length -le 600000) {
+                      for ($offset = 0; $offset -lt $encoded.Length; $offset += 3000) {
+                        Write-Host ('CLASHLENS-DEMO-PNG ' + $encoded.Substring($offset, [Math]::Min(3000, $encoded.Length - $offset)))
+                      }
+                    }
+                  } finally { $stream.Dispose() }
+                }
+              } finally { $bitmap.Dispose() }
+            } catch { Write-Warning 'The optional synthetic-demo window preview could not be captured.' }
           } finally {
             $desktop.Refresh()
             if (-not $desktop.HasExited) {
