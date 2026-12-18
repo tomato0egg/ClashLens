@@ -3,12 +3,71 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="ClashLens" Icon="Assets/ClashLens.ico" Width="1360" Height="860" MinWidth="980" MinHeight="640"
         Background="{StaticResource WindowBrush}" Foreground="{StaticResource TextBrush}"
-        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         WindowStartupLocation="CenterScreen" Loaded="Window_Loaded" Closing="Window_Closing" PreviewKeyDown="Window_PreviewKeyDown">
   <Window.Resources>
-    <SolidColorBrush x:Key="SidebarBrush" Color="#EEF1EB" />
-    <SolidColorBrush x:Key="SidebarTextBrush" Color="#213532" />
-    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#526663" />
+    <!-- In-app frosted material. The wallpaper is composed behind the UI, not captured from the desktop. -->
+    <LinearGradientBrush x:Key="GlassCanvasBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#DCE6FB" Offset="0" />
+      <GradientStop Color="#F3F1FA" Offset=".55" />
+      <GradientStop Color="#D5F1EE" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="GlassHaloBlue" Center=".5,.5" GradientOrigin=".48,.46">
+      <GradientStop Color="#B07993F1" Offset="0" />
+      <GradientStop Color="#706C9AF0" Offset=".46" />
+      <GradientStop Color="#006C9AF0" Offset="1" />
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="GlassHaloMint" Center=".5,.5" GradientOrigin=".43,.47">
+      <GradientStop Color="#9060D8CF" Offset="0" />
+      <GradientStop Color="#5562D6CD" Offset=".52" />
+      <GradientStop Color="#0062D6CD" Offset="1" />
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="GlassHaloViolet">
+      <GradientStop Color="#928E87EB" Offset="0" />
+      <GradientStop Color="#489E90EF" Offset=".58" />
+      <GradientStop Color="#009E90EF" Offset="1" />
+    </RadialGradientBrush>
+    <LinearGradientBrush x:Key="GlassSurfaceBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#E5FFFFFF" Offset="0" />
+      <GradientStop Color="#87F9FCFF" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassHeaderBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#E4F7FBFF" Offset="0" />
+      <GradientStop Color="#9DE8EFFD" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="GlassEdgeBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#FFFFFFFF" Offset="0" />
+      <GradientStop Color="#CEFFFFFF" Offset=".43" />
+      <GradientStop Color="#92A9BDD9" Offset="1" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="SidebarBrush" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#DEF8FCFF" Offset="0" />
+      <GradientStop Color="#78ECF2FF" Offset="1" />
+    </LinearGradientBrush>
+    <SolidColorBrush x:Key="SidebarTextBrush" Color="#152941" />
+    <SolidColorBrush x:Key="SidebarMutedBrush" Color="#465C76" />
+    <Style TargetType="Border" x:Key="GlassPane">
+      <Setter Property="Background" Value="{StaticResource GlassSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GlassEdgeBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="13" />
+    </Style>
+    <Style TargetType="Button" x:Key="GlassAction" BasedOn="{StaticResource ActionButton}">
+      <Setter Property="Background" Value="#A6FFFFFF" />
+      <Setter Property="BorderBrush" Value="{StaticResource GlassEdgeBrush}" />
+    </Style>
+    <Style TargetType="DataGridRow" x:Key="GlassGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
+      <Setter Property="Background" Value="#80FFFFFF" />
+      <Setter Property="BorderBrush" Value="#6CA9BFD7" />
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#E8F6FAFF" /></Trigger>
+        <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#E4DCEBFF" /><Setter Property="BorderBrush" Value="#99ABC7EA" /></Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style TargetType="DataGridColumnHeader" x:Key="GlassGridHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+      <Setter Property="Background" Value="{StaticResource GlassHeaderBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource GlassEdgeBrush}" />
+    </Style>
     <Style TargetType="Border" x:Key="MetricCard">
       <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}" />
       <Setter Property="BorderThickness" Value="0,0,1,0" />
@@ -27,8 +86,8 @@
             <ContentPresenter />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#E5ECE3" /></Trigger>
-            <Trigger Property="IsSelected" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#DCE9DF" /><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="#A9C5B6" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#CFE4F7" /></Trigger>
+            <Trigger Property="IsSelected" Value="True"><Setter TargetName="AppItemBorder" Property="Background" Value="#B9D7F3" /><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="#A7C3E2" /></Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="AppItemBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -45,8 +104,8 @@
             <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#DCE9DF" /></Trigger>
-            <Trigger Property="IsPressed" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#D1E4D7" /></Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#B9D7F3" /></Trigger>
+            <Trigger Property="IsPressed" Value="True"><Setter TargetName="NavChrome" Property="Background" Value="#B7D4EF" /></Trigger>
             <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="NavChrome" Property="BorderBrush" Value="#176C60" /></Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -63,10 +122,16 @@
       </Style.Triggers>
     </Style>
   </Window.Resources>
-  <Grid>
-    <Grid.ColumnDefinitions><ColumnDefinition Width="218" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="DetailsColumn" Width="0" /></Grid.ColumnDefinitions>
-    <Border Background="{StaticResource SidebarBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,1,0" TextElement.Foreground="{StaticResource SidebarTextBrush}">
-      <Grid Margin="12,21,12,14">
+  <Grid ClipToBounds="True" Background="{StaticResource GlassCanvasBrush}">
+    <Grid IsHitTestVisible="False" ClipToBounds="True">
+      <Ellipse Fill="{StaticResource GlassHaloBlue}" Width="870" Height="520" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-240,-280,0,0" />
+      <Ellipse Fill="{StaticResource GlassHaloViolet}" Width="980" Height="730" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-300,-315,0" />
+      <Ellipse Fill="{StaticResource GlassHaloMint}" Width="970" Height="650" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-175,0,0,-315" />
+    </Grid>
+    <Grid Margin="12,8,12,10">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="202" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="DetailsColumn" Width="0" /></Grid.ColumnDefinitions>
+    <Border Background="{StaticResource SidebarBrush}" Style="{StaticResource GlassPane}" TextElement.Foreground="{StaticResource SidebarTextBrush}">
+      <Grid Margin="11,14,11,11">
         <Grid.RowDefinitions><RowDefinition Height="62" /><RowDefinition Height="Auto" /><RowDefinition Height="40" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Top">
           <Image Width="40" Height="40" Source="Assets/ClashLensMark.png" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -101,32 +166,32 @@
                 <TextBlock FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}"><TextBlock.Text><PriorityBinding><Binding Path="DisplayName" /><Binding Path="Name" /></PriorityBinding></TextBlock.Text></TextBlock>
                 <TextBlock Text="{Binding Detail}" Foreground="{StaticResource SidebarMutedBrush}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
                 <TextBlock Text="{Binding HealthLabel}" FontSize="12" Margin="0,3,0,0" TextTrimming="CharacterEllipsis">
-                  <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HealthLevel}" Value="ok"><Setter Property="Foreground" Value="#166A51" /></DataTrigger><DataTrigger Binding="{Binding HealthLevel}" Value="error"><Setter Property="Foreground" Value="#9E3737" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                  <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Foreground" Value="{StaticResource SidebarMutedBrush}" /><Style.Triggers><DataTrigger Binding="{Binding HealthLevel}" Value="ok"><Setter Property="Foreground" Value="#146447" /></DataTrigger><DataTrigger Binding="{Binding HealthLevel}" Value="error"><Setter Property="Foreground" Value="#A13748" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                 </TextBlock>
               </StackPanel>
             </Grid>
           </DataTemplate></ListBox.ItemTemplate>
         </ListBox>
-        <Border Grid.Row="4" BorderBrush="#D6DFD6" BorderThickness="0,1,0,0" Padding="8,14,8,0" Margin="0,10,0,0">
+        <Border Grid.Row="4" BorderBrush="#93A8C4" BorderThickness="0,1,0,0" Padding="8,14,8,0" Margin="0,10,0,0">
           <StackPanel><TextBlock Text="只读观察" FontWeight="SemiBold" /><TextBlock Text="不修改代理或系统路由" Foreground="{StaticResource SidebarMutedBrush}" FontSize="12" Margin="0,5,0,0" /></StackPanel>
         </Border>
       </Grid>
     </Border>
-    <Grid Grid.Column="1" Margin="17,0,17,8">
-      <Grid.RowDefinitions><RowDefinition Height="74" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="32" /></Grid.RowDefinitions>
+    <Grid Grid.Column="1" Margin="14,0,12,0">
+      <Grid.RowDefinitions><RowDefinition Height="68" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="32" /></Grid.RowDefinitions>
       <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
         <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
-          <TextBlock x:Name="PageTitle" Text="全部连接" FontSize="26" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+          <TextBlock x:Name="PageTitle" Text="全部连接" FontSize="27" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
           <TextBlock x:Name="PageSubtitle" Text="按应用查看目标、出口和流量，点一行展开详情" Foreground="{StaticResource MutedBrush}" FontSize="13" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Content="路径策略" Style="{StaticResource ActionButton}" Margin="0,0,8,0" Click="PolicyButton_Click" />
-          <Button Content="导出 CSV" Style="{StaticResource ActionButton}" Margin="0,0,8,0" Click="ExportButton_Click" />
+          <Button Content="路径策略" Style="{StaticResource GlassAction}" Margin="0,0,8,0" Click="PolicyButton_Click" />
+          <Button Content="导出 CSV" Style="{StaticResource GlassAction}" Margin="0,0,8,0" Click="ExportButton_Click" />
           <Button Content="数据源" Style="{StaticResource PrimaryButton}" Click="SettingsButton_Click" />
         </StackPanel>
       </Grid>
-      <Border Grid.Row="1" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="14,9">
+      <Border Grid.Row="1" Style="{StaticResource GlassPane}" Padding="12,8">
         <Grid>
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
           <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
@@ -141,8 +206,8 @@
             <TextBlock Grid.Column="4" x:Name="DemoBadge" Text="演示数据" Foreground="{StaticResource AccentBrush}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" Visibility="Collapsed" />
           </Grid>
           <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button x:Name="RescanButton" Content="重新发现" Style="{StaticResource ActionButton}" Click="RescanButton_Click" Margin="0,0,8,0" />
-            <Button x:Name="DiagnosticsButton" Content="诊断" Style="{StaticResource ActionButton}" Click="DiagnosticsButton_Click" />
+            <Button x:Name="RescanButton" Content="重新发现" Style="{StaticResource GlassAction}" Click="RescanButton_Click" Margin="0,0,8,0" />
+            <Button x:Name="DiagnosticsButton" Content="诊断" Style="{StaticResource GlassAction}" Click="DiagnosticsButton_Click" />
           </StackPanel>
           <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="14,5,0,0">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -151,7 +216,7 @@
           </Grid>
         </Grid>
       </Border>
-      <Border Grid.Row="2" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Margin="0,9,0,10">
+      <Border Grid.Row="2" Style="{StaticResource GlassPane}" Margin="0,8,0,8">
       <UniformGrid Columns="4" AutomationProperties.Name="实时概览">
         <Border Style="{StaticResource MetricCard}">
           <StackPanel>
@@ -183,12 +248,12 @@
         <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
         <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="152" /></Grid.ColumnDefinitions>
         <Grid Margin="0,0,10,0">
-          <TextBox x:Name="SearchInput" Style="{StaticResource InputBox}" TextChanged="SearchInput_TextChanged" ToolTip="搜索应用、域名、IP、节点、入口或进程路径" AutomationProperties.Name="搜索连接" />
+          <TextBox x:Name="SearchInput" Style="{StaticResource InputBox}" Background="#B9FFFFFF" BorderBrush="{StaticResource GlassEdgeBrush}" TextChanged="SearchInput_TextChanged" ToolTip="搜索应用、域名、IP、节点、入口或进程路径" AutomationProperties.Name="搜索连接" />
           <TextBlock Text="搜索应用、域名、IP 或节点" Foreground="{StaticResource MutedBrush}" FontSize="13" VerticalAlignment="Center" Margin="11,0" IsHitTestVisible="False">
             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger></Style.Triggers></Style></TextBlock.Style>
           </TextBlock>
         </Grid>
-        <ComboBox x:Name="RouteFilter" Grid.Column="1" Style="{StaticResource FilterCombo}" SelectedValuePath="Tag" SelectedValue="all" SelectionChanged="Filter_Changed" AutomationProperties.Name="连接路径筛选">
+        <ComboBox x:Name="RouteFilter" Grid.Column="1" Style="{StaticResource FilterCombo}" Background="#B9FFFFFF" BorderBrush="{StaticResource GlassEdgeBrush}" SelectedValuePath="Tag" SelectedValue="all" SelectionChanged="Filter_Changed" AutomationProperties.Name="连接路径筛选">
           <ComboBoxItem Content="全部路径" Tag="all" /><ComboBoxItem Content="代理" Tag="proxy" /><ComboBoxItem Content="直连" Tag="direct" /><ComboBoxItem Content="已观察接口" Tag="observed-interface" /><ComboBoxItem Content="隧道接口" Tag="observed-tunnel" /><ComboBoxItem Content="本机服务" Tag="local-proxy-candidate" /><ComboBoxItem Content="尚无出口信息" Tag="unobserved" /><ComboBoxItem Content="端点方向未识别" Tag="direction-unknown" /><ComboBoxItem Content="链路信息未提供" Tag="unknown" />
         </ComboBox>
         <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0">
@@ -197,7 +262,7 @@
           <CheckBox x:Name="ShowTransportCheck" Content="本机 / 底层连接" Checked="TransportFilter_Changed" Unchecked="TransportFilter_Changed" Margin="0,0,0,0" ToolTip="显示回环通信、已关联的原始端点与代理核心连接；它们不一定是应用访问的最终目标。" />
         </WrapPanel>
       </Grid>
-      <Border Grid.Row="4" Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" ClipToBounds="True">
+      <Border Grid.Row="4" Style="{StaticResource GlassPane}" ClipToBounds="True">
         <Grid>
           <Grid.RowDefinitions><RowDefinition Height="40" /><RowDefinition Height="*" /><RowDefinition Height="38" /></Grid.RowDefinitions>
           <Grid Margin="14,0">
@@ -205,7 +270,7 @@
             <TextBlock Text="连接记录" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
             <TextBlock x:Name="VisibleConnectionCountText" Grid.Column="1" Text="0 条" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" />
           </Grid>
-          <DataGrid x:Name="ConnectionsGrid" AutomationProperties.AutomationId="ConnectionsGrid" AutomationProperties.Name="连接记录" Grid.Row="1" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" SelectionChanged="ConnectionsGrid_SelectionChanged" PreviewMouseLeftButtonUp="ConnectionsGrid_PreviewMouseLeftButtonUp" RowHeight="44" CanUserReorderColumns="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <DataGrid x:Name="ConnectionsGrid" Background="Transparent" RowStyle="{StaticResource GlassGridRow}" ColumnHeaderStyle="{StaticResource GlassGridHeader}" AutomationProperties.AutomationId="ConnectionsGrid" AutomationProperties.Name="连接记录" Grid.Row="1" ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" SelectionChanged="ConnectionsGrid_SelectionChanged" PreviewMouseLeftButtonUp="ConnectionsGrid_PreviewMouseLeftButtonUp" RowHeight="44" CanUserReorderColumns="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
             <DataGrid.Columns>
               <DataGridTemplateColumn Header="应用" Width="1.1*" MinWidth="95" SortMemberPath="App">
                 <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center">
@@ -242,12 +307,12 @@
               </DataGridTemplateColumn>
             </DataGrid.Columns>
           </DataGrid>
-          <Border Grid.Row="1" x:Name="EmptyState" Background="{StaticResource PanelBrush}" Visibility="Collapsed" Padding="24">
+          <Border Grid.Row="1" x:Name="EmptyState" Background="#84FFFFFF" Visibility="Collapsed" Padding="24">
             <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="410">
               <Border Width="44" Height="44" CornerRadius="12" Background="{StaticResource AccentSoftBrush}" HorizontalAlignment="Center"><TextBlock Text="⌕" FontSize="27" Foreground="{StaticResource AccentBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" /></Border>
               <TextBlock x:Name="EmptyTitle" Text="正在发现连接" FontSize="17" FontWeight="SemiBold" TextAlignment="Center" Margin="0,16,0,8" />
               <TextBlock x:Name="EmptyDescription" Text="打开一个应用并访问网络，连接将在这里显示。数据源状态可在上方查看。" Foreground="{StaticResource MutedBrush}" FontSize="13" TextAlignment="Center" TextWrapping="Wrap" LineHeight="21" />
-              <Button x:Name="EmptyActionButton" Visibility="Collapsed" Style="{StaticResource ActionButton}" HorizontalAlignment="Center" Margin="0,18,0,0" Click="EmptyActionButton_Click" />
+              <Button x:Name="EmptyActionButton" Visibility="Collapsed" Style="{StaticResource GlassAction}" HorizontalAlignment="Center" Margin="0,18,0,0" Click="EmptyActionButton_Click" />
             </StackPanel>
           </Border>
           <Border Grid.Row="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="12,0">
@@ -257,7 +322,7 @@
                 <ComboBox x:Name="RefreshInterval" Style="{StaticResource FilterCombo}" Width="115" MinHeight="28" Padding="6,2" FontSize="12" SelectedValuePath="Tag" SelectionChanged="RefreshInterval_Changed" ToolTip="界面刷新间隔；后台采集持续进行" AutomationProperties.Name="刷新间隔">
                   <ComboBoxItem Content="每 1 秒刷新" Tag="1" /><ComboBoxItem Content="每 3 秒刷新" Tag="3" /><ComboBoxItem Content="每 5 秒刷新" Tag="5" /><ComboBoxItem Content="每 10 秒刷新" Tag="10" />
                 </ComboBox>
-                <Button x:Name="PauseButton" Content="暂停刷新" Style="{StaticResource ActionButton}" Padding="10,4" MinHeight="28" FontSize="12" Margin="8,0,0,0" Click="PauseButton_Click" />
+                <Button x:Name="PauseButton" Content="暂停刷新" Style="{StaticResource GlassAction}" Padding="10,4" MinHeight="28" FontSize="12" Margin="8,0,0,0" Click="PauseButton_Click" />
               </StackPanel>
             </Grid>
           </Border>
@@ -265,17 +330,17 @@
       </Border>
       <TextBlock x:Name="VersionText" Grid.Row="5" Text="本机监控 · 默认每 5 秒刷新 · 后台持续采集" Foreground="{StaticResource MutedBrush}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
     </Grid>
-    <Border x:Name="DetailsPane" Grid.Column="2" Visibility="Collapsed" Background="{StaticResource PanelRaisedBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1,0,0,0">
+    <Border x:Name="DetailsPane" Grid.Column="2" Visibility="Collapsed" Style="{StaticResource GlassPane}">
       <Grid>
         <Grid.RowDefinitions><RowDefinition Height="64" /><RowDefinition Height="*" /></Grid.RowDefinitions>
         <Grid Margin="18,0,14,0">
           <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center"><TextBlock Text="连接详情" FontSize="16" FontWeight="SemiBold" /><TextBlock x:Name="DetailIndex" Text="—" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" /></StackPanel>
-          <Button x:Name="CloseDetailsButton" Grid.Column="1" Content="✕" Style="{StaticResource ActionButton}" Width="30" MinHeight="30" Padding="0" Click="CloseDetailsButton_Click" ToolTip="收起连接详情" AutomationProperties.Name="收起连接详情" VerticalAlignment="Center" />
+          <Button x:Name="CloseDetailsButton" Grid.Column="1" Content="✕" Style="{StaticResource GlassAction}" Width="30" MinHeight="30" Padding="0" Click="CloseDetailsButton_Click" ToolTip="收起连接详情" AutomationProperties.Name="收起连接详情" VerticalAlignment="Center" />
         </Grid>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Margin="14,0,14,18">
-            <Border Background="{StaticResource AccentSoftBrush}" Padding="12" CornerRadius="9">
+            <Border Background="{StaticResource GlassHeaderBrush}" Padding="12" CornerRadius="9">
               <StackPanel>
                 <TextBlock Text="访问目标" Style="{StaticResource SectionLabel}" Margin="0,0,0,5" />
                 <TextBlock x:Name="DetailDestination" Text="选择一条连接" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="25" />
@@ -287,7 +352,7 @@
               </StackPanel>
             </Border>
             <TextBlock Text="代理路径与规则" Style="{StaticResource SectionLabel}" Margin="0,16,0,7" />
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="12">
+            <Border Background="#9EFFFFFF" BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1" CornerRadius="9" Padding="12">
               <StackPanel>
                 <TextBlock x:Name="DetailNode" Text="—" Foreground="{StaticResource TextBrush}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" />
                 <TextBlock x:Name="DetailChain" Text="暂无链路补充信息" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" LineHeight="19" Margin="0,7,0,0" />
@@ -295,7 +360,7 @@
               </StackPanel>
             </Border>
             <TextBlock Text="连接与流量" Style="{StaticResource SectionLabel}" Margin="0,16,0,7" />
-            <Border Background="{StaticResource PanelBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="7" Padding="10,4">
+            <Border Background="#9EFFFFFF" BorderBrush="{StaticResource GlassEdgeBrush}" BorderThickness="1" CornerRadius="9" Padding="10,4">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="85" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
@@ -316,5 +381,6 @@
         </ScrollViewer>
       </Grid>
     </Border>
+    </Grid>
   </Grid>
 </Window>
