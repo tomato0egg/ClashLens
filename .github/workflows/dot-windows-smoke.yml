@@ -59,7 +59,7 @@ jobs:
             }
           }
       - name: Check WinDivert capture against generated localhost traffic
-        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
+        if: ${{ !cancelled() }}
         shell: pwsh
         run: |
           $scratch = Join-Path $env:RUNNER_TEMP 'clashlens-local-smoke'
