@@ -31,6 +31,9 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private EgressDialog? _egressDialog;
     private DiagnosticsDialog? _diagnosticsDialog;
     private bool _detailsOpen;
+    private double _detailsHeight = 214;
+    private string[] _displayedRouteSteps = [];
+    private sealed record RouteStep(string Prefix, string Label);
     private bool _monitoringStopped;
     private bool _resettingFilters;
     private EmptyConnectionAction _emptyAction;
@@ -72,6 +75,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         _demo = demo;
         InitializeComponent();
         DataContext = this;
+        var theme = AppearanceTheme.Resolve(_preferences.ThemeId);
+        ThemePicker.ItemsSource = AppearanceTheme.All;
+        ThemePicker.SelectedValue = theme.Id;
+        ThemeResources.Apply(this, theme);
+        SourceInitialized += (_, _) => ThemeResources.ApplyTitleBar(this, AppearanceTheme.Resolve(_preferences.ThemeId).Dark);
         var interval = new[] { 1, 3, 5, 10 }.Contains(_preferences.RefreshSeconds) ? _preferences.RefreshSeconds : 5;
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(interval) };
         RefreshInterval.SelectedValue = interval.ToString();
@@ -241,6 +249,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void UpdateHeader()
     {
+        AllAppsButton.Tag = _alertsOnly ? null : "selected";
+        AlertsButton.Tag = _alertsOnly ? "selected" : null;
         if (SelectedApp is null)
         {
             PageTitle.Text = _alertsOnly ? "需要关注" : "全部连接";
@@ -311,7 +321,10 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             DetailNetwork.Text = "—";
             DetailInbound.Text = "—";
             DetailProtocol.Text = "—";
-            DetailTraffic.Text = "—";
+            DetailTraffic.Text = "";
+            DetailDownload.Text = "—";
+            DetailUpload.Text = "—";
+            SetRouteSteps([]);
             DetailSpeed.Text = "—";
             DetailTime.Text = "—";
             DetailPath.Text = "—";
@@ -333,13 +346,19 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         };
         DetailStatusText.Foreground = levelBrush;
         DetailStatusBadge.BorderBrush = levelBrush;
-        DetailStatusBadge.Background = assessment.Level switch { "error" => new SolidColorBrush(Color.FromRgb(254, 242, 242)), "review" => new SolidColorBrush(Color.FromRgb(255, 251, 235)), _ => new SolidColorBrush(Color.FromRgb(241, 245, 249)) };
+        DetailStatusBadge.Background = (Brush)FindResource(assessment.Level switch
+        {
+            "error" => "ErrorSoftBrush",
+            "review" => "WarningSoftBrush",
+            _ => "AccentSoftBrush"
+        });
         DetailNode.Text = row.RouteSummary;
         DetailNode.Foreground = row.Source == "clash" ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("TextBrush");
         DetailChain.Text = row.Route.Chains.Count > 0 ? string.Join("  →  ", row.Route.Chains)
             : row.Route.Interface.Length > 0 ? $"观察接口：{row.Route.Interface} · 未确认代理节点"
             : row.Route.Kind == "local-proxy-candidate" ? "连接到了本机候选服务，尚未确认它是否为代理"
             : "未取得可确认的实际代理链路";
+        SetRouteSteps(row.Source == "clash" ? row.Route.Chains : []);
         DetailRule.Text = string.Join(" · ", new[] { row.Rule, row.RulePayload }.Where(static item => item.Length > 0));
         if (DetailRule.Text.Length == 0) DetailRule.Text = "命中规则未提供";
         DetailApp.Text = row.Pid == 0 ? row.App : $"{row.App}  ·  PID {row.Pid}";
@@ -347,13 +366,39 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         DetailInbound.Text = string.Join("  ", new[] { row.Metadata.InboundName, row.Metadata.InboundPort.Length > 0 ? ":" + row.Metadata.InboundPort : "" }.Where(static item => item.Length > 0));
         if (DetailInbound.Text.Length == 0) DetailInbound.Text = "未提供";
         DetailProtocol.Text = row.Route.Protocol.Length > 0 ? row.Route.Protocol : "—";
-        DetailTraffic.Text = row.Source == "windows" ? "系统连接表无流量计数" : $"{ConnectionRow.FormatBytes(row.Download)} ↓ / {ConnectionRow.FormatBytes(row.Upload)} ↑";
+        DetailDownload.Text = row.Source == "windows" ? "—" : ConnectionRow.FormatBytes(row.Download);
+        DetailUpload.Text = row.Source == "windows" ? "—" : ConnectionRow.FormatBytes(row.Upload);
+        DetailTraffic.Text = row.Source == "windows" ? "来源：系统连接表，无流量计数" : "累计流量 · 从开始观测计";
         DetailSpeed.Text = row.Source == "windows" ? "—" : $"{ConnectionRow.FormatBytes(row.DownloadSpeed)}/s ↓ / {ConnectionRow.FormatBytes(row.UploadSpeed)}/s ↑";
         DetailTime.Text = row.LastSeen == default ? "—" : row.LastSeen.ToLocalTime().ToString("HH:mm:ss");
         DetailPath.Text = string.IsNullOrWhiteSpace(row.ProcessPath) ? "进程路径暂不可用" : row.ProcessPath;
         DetailEvidence.Text = $"{row.DestinationKind} · {row.DirectionLabel} · {row.EvidenceLabel}\n本地：{ConnectionPresentation.Address(row.Metadata.SourceIp, row.Metadata.SourcePort)}";
         if (row.Controller.Length > 0) DetailEvidence.Text += $"\n代理数据源：{row.Controller}";
         if (row.RelatedConnectionIds.Count > 0) DetailEvidence.Text += $"\n已关联 {row.RelatedConnectionIds.Count} 条 Clash 访问；此行是底层传输，不重复统计为访问目标。";
+    }
+
+    private void SetRouteSteps(IEnumerable<string> chain)
+    {
+        var steps = chain.Where(name => !string.IsNullOrWhiteSpace(name)).ToArray();
+        if (_displayedRouteSteps.SequenceEqual(steps, StringComparer.Ordinal)) return;
+        _displayedRouteSteps = steps;
+        RouteSteps.ItemsSource = steps.Select((name, index) => new RouteStep(index == 0 ? "" : "→", name)).ToArray();
+    }
+
+    private void ThemePicker_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!IsLoaded || ThemePicker.SelectedValue is not string themeId) return;
+        var theme = AppearanceTheme.Resolve(themeId);
+        if (_preferences.ThemeId == theme.Id) return;
+        ThemeResources.Apply(this, theme);
+        _preferences.ThemeId = theme.Id;
+        if (_snapshot is not null) UpdateConnectionStatus(_snapshot);
+        UpdateDetails(SelectedConnection);
+        try { PreferencesStore.Save(_preferences); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            StatusBannerText.Text = "配色已切换，但保存失败：" + error.Message;
+        }
     }
 
     private RoutePolicy? PolicyFor(string appKey) => _preferences.Policies.GetValueOrDefault(appKey);
@@ -382,10 +427,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void AppList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_updatingAppList) return;
+        if (_updatingAppList || AlertsOnlyCheck is null || AppList.SelectedItem is not AppNavigationItem app) return;
         _alertsOnly = false;
         AlertsOnlyCheck.IsChecked = false;
-        if (AppList.SelectedItem is AppNavigationItem app) SelectedApp = app;
+        SelectedApp = app;
+        UpdateHeader();
+        RefreshConnections();
     }
 
     private void SearchInput_TextChanged(object sender, TextChangedEventArgs e) => RefreshConnections();
@@ -407,6 +454,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void AlertsOnly_Changed(object sender, RoutedEventArgs e)
     {
         _alertsOnly = AlertsOnlyCheck.IsChecked == true;
+        if (PageTitle is not null) UpdateHeader();
         RefreshConnections();
     }
 
@@ -484,9 +532,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void SetDetailsVisible(bool visible)
     {
+        if (_detailsOpen == visible) return;
         _detailsOpen = visible;
-        if (FindName("DetailsPane") is FrameworkElement pane) pane.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        if (FindName("DetailsColumn") is ColumnDefinition column) column.Width = new GridLength(visible ? 294 : 0);
+        if (visible)
+        {
+            DetailsRow.MinHeight = 130;
+            DetailsRow.Height = new GridLength(_detailsHeight);
+            DetailsSplitter.Visibility = Visibility.Visible;
+            DetailsPane.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            if (DetailsRow.ActualHeight > 0) _detailsHeight = Math.Clamp(DetailsRow.ActualHeight, 130, 400);
+            DetailsSplitter.Visibility = Visibility.Collapsed;
+            DetailsPane.Visibility = Visibility.Collapsed;
+            DetailsRow.MinHeight = 0;
+            DetailsRow.Height = new GridLength(0);
+        }
     }
 
     private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -503,6 +565,11 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             ConnectionsGrid.Focus();
             e.Handled = true;
         }
+    }
+
+    private void ShowDetailsButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedConnection is not null) SetDetailsVisible(true);
     }
 
     private void CloseDetailsButton_Click(object sender, RoutedEventArgs e) => SetDetailsVisible(false);

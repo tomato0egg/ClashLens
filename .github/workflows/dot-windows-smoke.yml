@@ -73,6 +73,17 @@ jobs:
             [void][ClashLensDemoWindow]::SetWindowPos($desktop.MainWindowHandle, [IntPtr]::Zero, 0, 0, 1040, 640, 0x16)
             Start-Sleep -Milliseconds 600
             $scroll = $control.GetCurrentPattern([Windows.Automation.ScrollPattern]::Pattern)
+            if (-not $scroll.Current.VerticallyScrollable) {
+              $testRowCondition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::DataItem)
+              $testRow = $control.FindFirst([Windows.Automation.TreeScope]::Descendants, $testRowCondition)
+              if (-not $testRow) { throw 'Demo connection table has no rows to select' }
+              $testRow.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+              $showId = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::AutomationIdProperty, 'ShowDetailsButton')
+              $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $showId).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+              Start-Sleep -Milliseconds 450
+            }
             if (-not $scroll.Current.VerticallyScrollable) { throw 'Demo connection grid did not expose its vertical scroll range' }
             $beforeScroll = $scroll.Current.VerticalScrollPercent
             $scroll.Scroll([Windows.Automation.ScrollAmount]::NoAmount, [Windows.Automation.ScrollAmount]::SmallIncrement)
@@ -80,6 +91,67 @@ jobs:
             if ($scroll.Current.VerticalScrollPercent -le $beforeScroll) { throw 'Demo connection grid did not scroll' }
             $scroll.SetScrollPercent([Windows.Automation.ScrollPattern]::NoScroll, 0)
             Write-Host 'WPF demo window responsive; connection table scroll changed the vertical position.'
+            function Find-InWindow([string]$id) {
+              $condition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+              return $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            }
+            function Select-Theme([string]$name, [string]$expected) {
+              $select = Find-InWindow 'ThemePicker'
+              if (-not $select) { throw 'Theme picker is missing' }
+              $expand = $select.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
+              $expand.Expand()
+              $nameCondition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::NameProperty, $name)
+              $item = $null
+              for ($attempt = 0; $attempt -lt 8; $attempt++) {
+                $item = $select.FindFirst([Windows.Automation.TreeScope]::Descendants, $nameCondition)
+                if (-not $item) {
+                  $processCondition = [Windows.Automation.PropertyCondition]::new(
+                    [Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$desktop.Id)
+                  $ownTheme = [Windows.Automation.AndCondition]::new($nameCondition, $processCondition)
+                  $item = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Descendants, $ownTheme)
+                }
+                if ($item) { break }
+                Start-Sleep -Milliseconds 200
+              }
+              if (-not $item) { throw "Theme not present: $name" }
+              $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+              if ($expand.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
+              $settings = Join-Path $env:LOCALAPPDATA 'ClashLens/settings.json'
+              for ($attempt = 0; $attempt -lt 10; $attempt++) {
+                if ((Test-Path $settings) -and (Get-Content $settings -Raw | ConvertFrom-Json).ThemeId -eq $expected) {
+                  Write-Host "Theme selected and persisted: $expected"
+                  return
+                }
+                Start-Sleep -Milliseconds 200
+              }
+              throw "Theme was not persisted: $expected"
+            }
+            Select-Theme '石墨金' 'graphite'
+            Select-Theme '松绿' 'pine'
+            $rowCondition = [Windows.Automation.PropertyCondition]::new(
+              [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::DataItem)
+            $rows = $control.FindAll([Windows.Automation.TreeScope]::Descendants, $rowCondition)
+            $sampleTarget = [Windows.Automation.PropertyCondition]::new(
+              [Windows.Automation.AutomationElement]::NameProperty, 'muse.ai')
+            $row = $rows | Where-Object { $_.FindFirst([Windows.Automation.TreeScope]::Descendants, $sampleTarget) } | Select-Object -First 1
+            if (-not $row -and $rows.Count -gt 0) { $row = $rows[0] }
+            if (-not $row) { throw 'No selectable demo row was displayed' }
+            $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            (Find-InWindow 'ShowDetailsButton').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $close = $null
+            for ($attempt = 0; $attempt -lt 10; $attempt++) {
+              $close = Find-InWindow 'CloseDetailsButton'
+              if ($close -and -not $close.Current.IsOffscreen) { break }
+              Start-Sleep -Milliseconds 200
+            }
+            if (-not $close -or $close.Current.IsOffscreen) { throw 'Bottom details dock did not open' }
+            if ($close.Current.BoundingRectangle.Top -le $control.Current.BoundingRectangle.Top) {
+              throw 'Connection details were not positioned below the table'
+            }
+            Write-Host 'Selected a demo row and opened the bottom details dock.'
+
             try {
               Add-Type -AssemblyName System.Drawing.Common
               $box = $window.Current.BoundingRectangle

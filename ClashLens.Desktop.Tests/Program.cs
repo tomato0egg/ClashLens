@@ -3,6 +3,16 @@ using System.Text.Json;
 using System.Collections.ObjectModel;
 
 var ok = 0;
+Check("seven appearance themes have stable IDs and a safe default", () =>
+{
+    Assert(AppearanceTheme.All.Count == 7);
+    Assert(AppearanceTheme.All.Select(theme => theme.Id).Distinct(StringComparer.Ordinal).Count() == 7);
+    Assert(AppearanceTheme.Resolve("unknown").Id == "mist-blue");
+    Assert(AppearanceTheme.Resolve(null).Id == "mist-blue");
+    Assert(AppearanceTheme.Resolve("graphite").Dark && AppearanceTheme.Resolve("ink").Dark);
+    Assert(!AppearanceTheme.Resolve("pine").Dark && AppearanceTheme.Resolve("pine").Name == "松绿");
+});
+
 Check("actual WPF connection cells never write to read-only display properties", WpfBindingContractChecks.ValidateConnectionCellBindings);
 Check("unexpected direct is an error for proxy-only policy", () =>
 {

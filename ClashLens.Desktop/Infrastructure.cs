@@ -182,6 +182,7 @@ internal sealed class UserPreferences
 {
     public string Endpoint { get; set; } = "";
     public int RefreshSeconds { get; set; } = 5;
+    public string ThemeId { get; set; } = "mist-blue";
     public Dictionary<string, RoutePolicy> Policies { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 }
 

@@ -50,3 +50,12 @@ internal static class ApplicationIcons
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool DestroyIcon(IntPtr icon);
 }
+
+public sealed class ApplicationIconConverter : System.Windows.Data.IValueConverter
+{
+    public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        value is string path ? ApplicationIcons.Get(path) : null;
+
+    public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
+        System.Windows.Data.Binding.DoNothing;
+}
