@@ -79,7 +79,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         ThemePicker.ItemsSource = AppearanceTheme.All;
         ThemePicker.SelectedValue = theme.Id;
         ThemeResources.Apply(this, theme);
-        SourceInitialized += (_, _) => ThemeResources.ApplyTitleBar(this, AppearanceTheme.Resolve(_preferences.ThemeId).Dark);
+        SourceInitialized += (_, _) => ThemeResources.ApplyTitleBar(this, AppearanceTheme.Resolve(_preferences.ThemeId));
         var interval = new[] { 1, 3, 5, 10 }.Contains(_preferences.RefreshSeconds) ? _preferences.RefreshSeconds : 5;
         _timer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromSeconds(interval) };
         RefreshInterval.SelectedValue = interval.ToString();
@@ -514,7 +514,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ConnectionsGrid_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (!_updatingConnections && e.AddedItems.Count > 0 && (ConnectionsGrid.IsMouseOver || ConnectionsGrid.IsKeyboardFocusWithin))
+        if (!_updatingConnections && e.AddedItems.Count > 0)
             SetDetailsVisible(true);
     }
 
@@ -559,7 +559,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             SearchInput.SelectAll();
             e.Handled = true;
         }
-        else if (e.Key == Key.Escape && _detailsOpen && !RouteFilter.IsDropDownOpen && !RefreshInterval.IsDropDownOpen)
+        else if (e.Key == Key.Escape && _detailsOpen && !MorePopup.IsOpen && !AppList.IsDropDownOpen && !ThemePicker.IsDropDownOpen && !RefreshInterval.IsDropDownOpen)
         {
             SetDetailsVisible(false);
             ConnectionsGrid.Focus();
@@ -567,10 +567,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
     }
 
-    private void ShowDetailsButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (SelectedConnection is not null) SetDetailsVisible(true);
-    }
+    private void MoreButton_Click(object sender, RoutedEventArgs e) => MorePopup.IsOpen = !MorePopup.IsOpen;
 
     private void CloseDetailsButton_Click(object sender, RoutedEventArgs e) => SetDetailsVisible(false);
 
@@ -584,6 +581,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void PolicyButton_Click(object sender, RoutedEventArgs e)
     {
+        MorePopup.IsOpen = false;
         var app = SelectedApp?.Summary;
         if (app is null && SelectedConnection is not null)
             app = AppSummary.FromRows([SelectedConnection]).FirstOrDefault();
@@ -604,6 +602,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ExportButton_Click(object sender, RoutedEventArgs e)
     {
+        MorePopup.IsOpen = false;
         var dialog = new SaveFileDialog
         {
             Title = "导出当前连接",

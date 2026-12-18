@@ -79,9 +79,6 @@ jobs:
               $testRow = $control.FindFirst([Windows.Automation.TreeScope]::Descendants, $testRowCondition)
               if (-not $testRow) { throw 'Demo connection table has no rows to select' }
               $testRow.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-              $showId = [Windows.Automation.PropertyCondition]::new(
-                [Windows.Automation.AutomationElement]::AutomationIdProperty, 'ShowDetailsButton')
-              $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $showId).GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
               Start-Sleep -Milliseconds 450
             }
             if (-not $scroll.Current.VerticallyScrollable) { throw 'Demo connection grid did not expose its vertical scroll range' }
@@ -143,6 +140,10 @@ jobs:
             }
             Select-Theme '石墨金' 'graphite'
             Select-Theme '松绿' 'pine'
+            Select-Theme '雾蓝' 'mist-blue'
+            $grid = $control.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
+            if ($grid.Current.ColumnCount -ne 6) { throw 'The F design requires exactly six connection columns' }
+            Write-Host 'F layout: six connection columns.'
             $rowCondition = [Windows.Automation.PropertyCondition]::new(
               [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::DataItem)
             $rows = $control.FindAll([Windows.Automation.TreeScope]::Descendants, $rowCondition)
@@ -152,7 +153,6 @@ jobs:
             if (-not $row -and $rows.Count -gt 0) { $row = $rows[0] }
             if (-not $row) { throw 'No selectable demo row was displayed' }
             $row.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
-            (Find-InWindow 'ShowDetailsButton').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             $close = $null
             for ($attempt = 0; $attempt -lt 10; $attempt++) {
               $close = Find-InWindow 'CloseDetailsButton'

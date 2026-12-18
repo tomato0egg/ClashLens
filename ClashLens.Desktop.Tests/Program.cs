@@ -3,6 +3,18 @@ using System.Text.Json;
 using System.Collections.ObjectModel;
 
 var ok = 0;
+Check("approved F window keeps six columns and a three-group detail dock", WpfBindingContractChecks.ValidateFLayout);
+Check("compact cells avoid guessing unconfirmed nodes or missing byte counts", () =>
+{
+    var row = Row("proxy", ["JP01"]);
+    row.Route.Node = "JP01";
+    row.Source = "clash";
+    Assert(row.ProxyNodeDisplay == "JP01");
+    row.Stale = true;
+    Assert(row.ProxyNodeDisplay == "—");
+    row.Source = "windows";
+    Assert(row.DownloadDisplay == "—" && row.UploadDisplay == "—");
+});
 Check("seven appearance themes have stable IDs and a safe default", () =>
 {
     Assert(AppearanceTheme.All.Count == 7);

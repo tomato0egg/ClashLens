@@ -276,6 +276,13 @@ public sealed class ConnectionRow : INotifyPropertyChanged
         .Where(static value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.OrdinalIgnoreCase));
 
     [JsonIgnore]
+    public string ProxyNodeDisplay => Source == "clash" && !Stale && Route.Kind == "proxy" && !string.IsNullOrWhiteSpace(Route.Node) ? Route.Node : "—";
+    [JsonIgnore]
+    public string DownloadDisplay => Source == "windows" ? "—" : FormatBytes(Download);
+    [JsonIgnore]
+    public string UploadDisplay => Source == "windows" ? "—" : FormatBytes(Upload);
+
+    [JsonIgnore]
     public string TrafficDown => Source == "windows" ? "—" : "↓ " + FormatBytes(Download);
 
     [JsonIgnore]

@@ -66,7 +66,7 @@
   </Window.Resources>
   <Grid>
     <Grid.RowDefinitions>
-      <RowDefinition Height="43" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+      <RowDefinition Height="43" /><RowDefinition Height="Auto" /><RowDefinition Height="0" />
       <RowDefinition Height="*" MinHeight="128" /><RowDefinition Height="Auto" />
       <RowDefinition x:Name="DetailsRow" Height="0" MaxHeight="400" /><RowDefinition Height="28" />
     </Grid.RowDefinitions>
@@ -87,14 +87,38 @@
               <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
             </Style></ComboBox.ItemContainerStyle>
           </ComboBox>
-          <Button Content="数据源" Style="{StaticResource ActionButton}" MinHeight="30" Padding="10,4" Margin="8,0,0,0" Click="SettingsButton_Click" />
+          <Button Content="数据源" Style="{StaticResource ActionButton}" MinHeight="30" Padding="10,4" Margin="7,0,0,0" Click="SettingsButton_Click" />
+          <Button x:Name="MoreButton" Content="⋯" Style="{StaticResource ActionButton}" MinHeight="30" Padding="9,3" Margin="5,0,0,0"
+                  Click="MoreButton_Click" AutomationProperties.Name="更多筛选和工具" ToolTip="筛选和工具" />
+          <Popup x:Name="MorePopup" PlacementTarget="{Binding ElementName=MoreButton}" Placement="Bottom" StaysOpen="False" AllowsTransparency="True">
+            <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="13" MinWidth="210" Margin="0,5,0,0">
+              <StackPanel>
+                <TextBlock Text="筛选连接" Style="{StaticResource SectionLabel}" Margin="0,0,0,6" />
+                <ComboBox x:Name="RouteFilter" Style="{StaticResource FilterCombo}" SelectedValuePath="Tag" SelectedValue="all"
+                          SelectionChanged="Filter_Changed" AutomationProperties.Name="连接路径筛选">
+                  <ComboBoxItem Content="全部路径" Tag="all" /><ComboBoxItem Content="代理" Tag="proxy" /><ComboBoxItem Content="直连" Tag="direct" />
+                  <ComboBoxItem Content="已观察接口" Tag="observed-interface" /><ComboBoxItem Content="隧道接口" Tag="observed-tunnel" />
+                  <ComboBoxItem Content="本机服务" Tag="local-proxy-candidate" /><ComboBoxItem Content="尚无出口信息" Tag="unobserved" />
+                  <ComboBoxItem Content="端点方向未识别" Tag="direction-unknown" /><ComboBoxItem Content="链路信息未提供" Tag="unknown" />
+                </ComboBox>
+                <CheckBox x:Name="AlertsOnlyCheck" Content="仅需关注" Margin="0,8,0,0" Checked="AlertsOnly_Changed" Unchecked="AlertsOnly_Changed" />
+                <CheckBox x:Name="ClosedCheck" Content="历史 / 空闲连接" Margin="0,7,0,0" Checked="Filter_Changed" Unchecked="Filter_Changed" />
+                <CheckBox x:Name="ShowTransportCheck" Content="本机 / 底层连接" Margin="0,7,0,0" Checked="TransportFilter_Changed" Unchecked="TransportFilter_Changed" />
+                <Separator Margin="0,9,0,8" Background="{DynamicResource BorderBrush}" />
+                <StackPanel Orientation="Horizontal">
+                  <Button Content="路径策略" Style="{StaticResource ActionButton}" MinHeight="28" Padding="9,4" Margin="0,0,6,0" Click="PolicyButton_Click" />
+                  <Button Content="导出 CSV" Style="{StaticResource ActionButton}" MinHeight="28" Padding="9,4" Click="ExportButton_Click" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Popup>
         </StackPanel>
       </Grid>
     </Border>
-    <Grid Grid.Row="1" Margin="14,11,14,8">
+    <Grid Grid.Row="1" Margin="15,13,15,13">
       <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
       <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <TextBlock x:Name="PageTitle" Text="全部连接" MaxWidth="175" FontSize="21" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Text, ElementName=PageSubtitle}" />
+        <TextBlock x:Name="PageTitle" Text="全部连接" MaxWidth="175" FontSize="23" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" ToolTip="{Binding Text, ElementName=PageSubtitle}" />
         <StackPanel Orientation="Horizontal" Margin="13,0,0,0" VerticalAlignment="Center" TextElement.Foreground="{DynamicResource MutedBrush}" TextElement.FontSize="12">
           <TextBlock Text="活动 " /><TextBlock x:Name="ActiveCountText" Text="0" FontWeight="SemiBold" />
           <TextBlock Text="  ·  代理 " /><TextBlock x:Name="ProxyCountText" Text="0" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" />
@@ -105,7 +129,7 @@
         <TextBlock x:Name="PageSubtitle" Visibility="Collapsed" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
-        <Grid Width="143" Margin="0,0,8,0">
+        <Grid Width="146" Margin="0,0,9,0">
           <ComboBox x:Name="AppList" Style="{StaticResource FilterCombo}" MinHeight="34" ItemsSource="{Binding Applications}" DisplayMemberPath="DisplayName"
                     SelectedItem="{Binding SelectedApp, Mode=TwoWay}" SelectionChanged="AppList_SelectionChanged" AutomationProperties.AutomationId="AppList" AutomationProperties.Name="应用筛选" />
           <TextBlock Text="全部应用" IsHitTestVisible="False" Margin="10,0,24,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}">
@@ -114,7 +138,7 @@
             </Style.Triggers></Style></TextBlock.Style>
           </TextBlock>
         </Grid>
-        <Grid Width="167" Margin="0,0,8,0">
+        <Grid Width="215">
           <TextBox x:Name="SearchInput" Style="{StaticResource InputBox}" MinHeight="34" TextChanged="SearchInput_TextChanged" AutomationProperties.Name="搜索连接" />
           <TextBlock Text="搜索域名、IP 或进程" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}">
             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers>
@@ -122,77 +146,58 @@
             </Style.Triggers></Style></TextBlock.Style>
           </TextBlock>
         </Grid>
-        <ComboBox x:Name="RouteFilter" Width="106" MinHeight="34" Style="{StaticResource FilterCombo}" Padding="8,5,23,5" SelectedValuePath="Tag" SelectedValue="all"
-                  SelectionChanged="Filter_Changed" AutomationProperties.Name="连接路径筛选">
-          <ComboBoxItem Content="全部路径" Tag="all" /><ComboBoxItem Content="代理" Tag="proxy" /><ComboBoxItem Content="直连" Tag="direct" />
-          <ComboBoxItem Content="已观察接口" Tag="observed-interface" /><ComboBoxItem Content="隧道接口" Tag="observed-tunnel" />
-          <ComboBoxItem Content="本机服务" Tag="local-proxy-candidate" /><ComboBoxItem Content="尚无出口信息" Tag="unobserved" />
-          <ComboBoxItem Content="端点方向未识别" Tag="direction-unknown" /><ComboBoxItem Content="链路信息未提供" Tag="unknown" />
-        </ComboBox>
       </StackPanel>
     </Grid>
-    <Grid Grid.Row="2" Margin="14,0,14,7">
-      <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-        <CheckBox x:Name="AlertsOnlyCheck" Content="仅需关注" Checked="AlertsOnly_Changed" Unchecked="AlertsOnly_Changed" Margin="0,0,14,0" />
-        <CheckBox x:Name="ClosedCheck" Content="历史 / 空闲连接" Checked="Filter_Changed" Unchecked="Filter_Changed" Margin="0,0,14,0" />
-        <CheckBox x:Name="ShowTransportCheck" Content="本机 / 底层连接" Checked="TransportFilter_Changed" Unchecked="TransportFilter_Changed"
-                  ToolTip="显示回环通信、已关联原始端点和代理核心连接，不代表最终访问目标" />
-        <TextBlock x:Name="VisibleConnectionCountText" Text="0 条" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="13,0,0,0" VerticalAlignment="Center" />
-      </StackPanel>
-      <StackPanel Grid.Column="1" Orientation="Horizontal">
-        <Button Content="查看详情" AutomationProperties.AutomationId="ShowDetailsButton" Style="{StaticResource ActionButton}" MinHeight="27" Padding="8,3" Margin="0,0,6,0" Click="ShowDetailsButton_Click" />
-        <Button Content="路径策略" Style="{StaticResource ActionButton}" MinHeight="27" Padding="8,3" Margin="0,0,6,0" Click="PolicyButton_Click" />
-        <Button Content="导出 CSV" Style="{StaticResource ActionButton}" MinHeight="27" Padding="8,3" Click="ExportButton_Click" />
-      </StackPanel>
-    </Grid>
+    <TextBlock x:Name="VisibleConnectionCountText" Visibility="Collapsed" />
     <Border Grid.Row="3" Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="0,1">
       <Grid>
         <DataGrid x:Name="ConnectionsGrid" AutomationProperties.AutomationId="ConnectionsGrid" AutomationProperties.Name="连接记录"
                   SelectionChanged="ConnectionsGrid_SelectionChanged" PreviewMouseLeftButtonUp="ConnectionsGrid_PreviewMouseLeftButtonUp"
-                  ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" RowHeight="43"
+                  ItemsSource="{Binding FilteredConnections}" SelectedItem="{Binding SelectedConnection, Mode=TwoWay}" RowHeight="38" HeadersVisibility="All" RowHeaderWidth="5" ColumnHeaderHeight="36"
                   CanUserReorderColumns="False" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+          <DataGrid.RowHeaderStyle>
+            <Style TargetType="DataGridRowHeader">
+              <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="DataGridRowHeader"><Border Background="{TemplateBinding Background}" /></ControlTemplate>
+              </Setter.Value></Setter>
+              <Setter Property="Background" Value="Transparent" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource AccentBrush}" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </DataGrid.RowHeaderStyle>
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="应用程序" Width="1.45*" MinWidth="123" SortMemberPath="App">
+            <DataGridTemplateColumn Header="应用程序" Width="1.5*" MinWidth="130" SortMemberPath="App">
               <DataGridTemplateColumn.CellTemplate><DataTemplate>
                 <Grid VerticalAlignment="Center" ToolTip="{Binding ProcessPath}">
-                  <Grid.ColumnDefinitions><ColumnDefinition Width="24" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="25" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                   <Image Source="{Binding ProcessPath, Converter={StaticResource ApplicationIcon}}" Width="18" Height="18" />
-                  <StackPanel Grid.Column="1">
-                    <TextBlock Text="{Binding App}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding ApplicationDetail}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
-                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding App}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </Grid>
               </DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="目标地址" Width="2.15*" MinWidth="145" SortMemberPath="Destination">
-              <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center">
-                <TextBlock Text="{Binding Destination}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Destination}" />
-                <TextBlock Text="{Binding DestinationAddress}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationAddress}" />
-              </StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            <DataGridTemplateColumn Header="目标地址" Width="1.43*" MinWidth="165" SortMemberPath="Destination">
+              <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding Destination}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding DestinationAddress}" />
+              </DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="连接方式" Width="1.05*" MinWidth="93" SortMemberPath="RouteLabel">
+            <DataGridTemplateColumn Header="连接方式" Width=".77*" MinWidth="96" SortMemberPath="RouteLabel">
               <DataGridTemplateColumn.CellTemplate><DataTemplate><Border Style="{StaticResource RouteBadge}">
                 <TextBlock Text="{Binding RouteLabel}" Style="{StaticResource RouteBadgeText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ProtocolLabel}" />
               </Border></DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="出口 / 节点" Width="1.65*" MinWidth="122" SortMemberPath="RouteSummary">
-              <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center" ToolTip="{Binding RouteDetail}">
-                <TextBlock Text="{Binding RouteSummary}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding RouteDetail}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
-              </StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            <DataGridTemplateColumn Header="代理节点" Width=".92*" MinWidth="102" SortMemberPath="ProxyNodeDisplay">
+              <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                <TextBlock Text="{Binding ProxyNodeDisplay}" VerticalAlignment="Center" ToolTip="{Binding RouteDetail}" TextTrimming="CharacterEllipsis" />
+              </DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="下载" Width=".7*" MinWidth="67" SortMemberPath="Download">
-              <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding TrafficDown}" VerticalAlignment="Center" ToolTip="{Binding TransferSpeed}" TextTrimming="CharacterEllipsis" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            <DataGridTemplateColumn Header="下载" Width=".8*" MinWidth="75" SortMemberPath="Download">
+              <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding DownloadDisplay}" VerticalAlignment="Center" ToolTip="{Binding TransferSpeed}" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="上传" Width=".7*" MinWidth="67" SortMemberPath="Upload">
-              <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding TrafficUp}" VerticalAlignment="Center" ToolTip="{Binding TransferSpeed}" TextTrimming="CharacterEllipsis" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
-            </DataGridTemplateColumn>
-            <DataGridTemplateColumn Header="状态" Width=".8*" MinWidth="80" SortMemberPath="Assessment.Label">
-              <DataGridTemplateColumn.CellTemplate><DataTemplate><StackPanel VerticalAlignment="Center" ToolTip="{Binding Assessment.Reason}">
-                <TextBlock Text="{Binding Assessment.Label}" TextTrimming="CharacterEllipsis" />
-                <TextBlock Text="{Binding StateLabel}" Foreground="{DynamicResource MutedBrush}" FontSize="11" TextTrimming="CharacterEllipsis" />
-              </StackPanel></DataTemplate></DataGridTemplateColumn.CellTemplate>
+            <DataGridTemplateColumn Header="上传" Width=".8*" MinWidth="75" SortMemberPath="Upload">
+              <DataGridTemplateColumn.CellTemplate><DataTemplate><TextBlock Text="{Binding UploadDisplay}" VerticalAlignment="Center" ToolTip="{Binding TransferSpeed}" /></DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>
           </DataGrid.Columns>
         </DataGrid>
@@ -229,7 +234,7 @@
               </Border>
               <TextBlock x:Name="DetailReason" Foreground="{DynamicResource MutedBrush}" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" MaxWidth="385" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
             </StackPanel>
-            <Button x:Name="CloseDetailsButton" Grid.Column="1" Content="⌄  收起" Style="{StaticResource ActionButton}" Click="CloseDetailsButton_Click"
+            <Button x:Name="CloseDetailsButton" Grid.Column="1" Content="⌄" Style="{StaticResource ActionButton}" Click="CloseDetailsButton_Click"
                     MinHeight="25" Padding="7,2" VerticalAlignment="Center" AutomationProperties.AutomationId="CloseDetailsButton" AutomationProperties.Name="收起连接详情" />
           </Grid>
         </Border>
@@ -238,16 +243,23 @@
             <Grid.ColumnDefinitions><ColumnDefinition Width="1.05*" /><ColumnDefinition Width="1.7*" /><ColumnDefinition Width=".9*" /></Grid.ColumnDefinitions>
             <StackPanel Margin="0,0,12,0">
               <TextBlock Text="访问目标" Style="{StaticResource DetailHeading}" />
-              <TextBlock x:Name="DetailApp" Style="{StaticResource DetailValue}" FontWeight="SemiBold" Text="—" />
-              <TextBlock x:Name="DetailDestination" Style="{StaticResource DetailValue}" Text="—" />
-              <TextBlock x:Name="DetailAddress" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
-              <TextBlock x:Name="DetailNetwork" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
-              <TextBlock x:Name="DetailPath" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="64" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <Grid.RowDefinitions><RowDefinition Height="27" /><RowDefinition Height="27" /><RowDefinition Height="27" /></Grid.RowDefinitions>
+                <TextBlock Text="应用程序" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="DetailApp" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="—" ToolTip="{Binding Text, ElementName=DetailPath}" />
+                <TextBlock Text="目标地址" Grid.Row="1" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="DetailDestination" Grid.Row="1" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="—" ToolTip="{Binding Text, ElementName=DetailAddress}" />
+                <TextBlock Text="协议" Grid.Row="2" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" />
+                <TextBlock x:Name="DetailNetwork" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="—" ToolTip="{Binding Text, ElementName=DetailEvidence}" />
+              </Grid>
+              <TextBlock x:Name="DetailAddress" Text="—" Visibility="Collapsed" />
+              <TextBlock x:Name="DetailPath" Text="—" Visibility="Collapsed" />
             </StackPanel>
             <Border Grid.Column="1" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="12,0">
               <StackPanel>
                 <TextBlock Text="代理路径" Style="{StaticResource DetailHeading}" />
-                <TextBlock x:Name="DetailNode" Style="{StaticResource DetailValue}" FontWeight="SemiBold" Text="—" />
+                <TextBlock x:Name="DetailNode" Text="—" Visibility="Collapsed" />
                 <ItemsControl x:Name="RouteSteps" Margin="0,1,0,2">
                   <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                   <ItemsControl.ItemTemplate><DataTemplate>
@@ -259,11 +271,11 @@
                     </StackPanel>
                   </DataTemplate></ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock x:Name="DetailChain" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
+                <TextBlock x:Name="DetailChain" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource TextBrush}" />
                 <TextBlock x:Name="DetailRule" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
                 <TextBlock x:Name="DetailInbound" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
-                <TextBlock x:Name="DetailProtocol" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
-                <TextBlock x:Name="DetailEvidence" Text="—" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" FontSize="11" />
+                <TextBlock x:Name="DetailProtocol" Text="—" Visibility="Collapsed" />
+                <TextBlock x:Name="DetailEvidence" Text="—" Visibility="Collapsed" />
               </StackPanel>
             </Border>
             <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1,0,0,0" Padding="12,0,0,0">
@@ -277,8 +289,8 @@
                   <TextBlock Text="上传" Grid.Row="1" Foreground="{DynamicResource MutedBrush}" />
                   <TextBlock x:Name="DetailUpload" Grid.Row="1" Grid.Column="1" FontWeight="SemiBold" Text="—" />
                 </Grid>
-                <TextBlock x:Name="DetailTraffic" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
-                <TextBlock x:Name="DetailSpeed" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
+                <TextBlock x:Name="DetailTraffic" Visibility="Collapsed" Text="—" />
+                <TextBlock x:Name="DetailSpeed" Visibility="Collapsed" Text="—" />
                 <TextBlock x:Name="DetailTime" Style="{StaticResource DetailValue}" Text="—" Foreground="{DynamicResource MutedBrush}" />
               </StackPanel>
             </Border>

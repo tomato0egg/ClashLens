@@ -53,8 +53,20 @@ internal static class ApplicationIcons
 
 public sealed class ApplicationIconConverter : System.Windows.Data.IValueConverter
 {
+    private static readonly ImageSource Fallback = CreateFallback();
+
+    private static ImageSource CreateFallback()
+    {
+        var geometry = Geometry.Parse("M 1 2 H 15 V 14 H 1 Z M 2 5 H 14");
+        var ink = new SolidColorBrush(Color.FromRgb(120, 144, 170));
+        var drawing = new GeometryDrawing(null, new Pen(ink, 1.4), geometry);
+        var result = new DrawingImage(drawing);
+        result.Freeze();
+        return result;
+    }
+
     public object? Convert(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
-        value is string path ? ApplicationIcons.Get(path) : null;
+        value is string path && ApplicationIcons.Get(path) is { } icon ? icon : Fallback;
 
     public object ConvertBack(object value, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>
         System.Windows.Data.Binding.DoNothing;
