@@ -144,11 +144,27 @@ jobs:
             $grid = $control.GetCurrentPattern([Windows.Automation.GridPattern]::Pattern)
             if ($grid.Current.ColumnCount -ne 6) { throw 'The F design requires exactly six connection columns' }
             Write-Host 'F layout: six connection columns.'
+            $searchBox = Find-InWindow 'SearchInput'
+            if (-not $searchBox) { throw 'Search box not found' }
+            $searchValue = $searchBox.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern)
+            $searchValue.SetValue('反重力')
+            $catalogCondition = [Windows.Automation.PropertyCondition]::new(
+              [Windows.Automation.AutomationElement]::NameProperty, 'fonts.googleapis.com')
+            $catalogHit = $null
+            for ($attempt = 0; $attempt -lt 14; $attempt++) {
+              $catalogHit = $control.FindFirst([Windows.Automation.TreeScope]::Descendants, $catalogCondition)
+              if ($catalogHit) { break }
+              Start-Sleep -Milliseconds 220
+            }
+            if (-not $catalogHit -or $grid.Current.RowCount -ne 1) { throw 'Searching the localized alias did not isolate the demo Antigravity connection' }
+            Write-Host 'Application catalog: localized Antigravity alias selected exactly one demo connection.'
+            $searchValue.SetValue('')
+            Start-Sleep -Milliseconds 500
             $rowCondition = [Windows.Automation.PropertyCondition]::new(
               [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::DataItem)
             $rows = $control.FindAll([Windows.Automation.TreeScope]::Descendants, $rowCondition)
             $sampleTarget = [Windows.Automation.PropertyCondition]::new(
-              [Windows.Automation.AutomationElement]::NameProperty, 'muse.ai')
+              [Windows.Automation.AutomationElement]::NameProperty, 'fonts.googleapis.com')
             $row = $rows | Where-Object { $_.FindFirst([Windows.Automation.TreeScope]::Descendants, $sampleTarget) } | Select-Object -First 1
             if (-not $row -and $rows.Count -gt 0) { $row = $rows[0] }
             if (-not $row) { throw 'No selectable demo row was displayed' }

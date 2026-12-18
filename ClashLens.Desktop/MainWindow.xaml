@@ -131,7 +131,11 @@
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
         <Grid Width="146" Margin="0,0,9,0">
           <ComboBox x:Name="AppList" Style="{StaticResource FilterCombo}" MinHeight="34" ItemsSource="{Binding Applications}" DisplayMemberPath="DisplayName"
-                    SelectedItem="{Binding SelectedApp, Mode=TwoWay}" SelectionChanged="AppList_SelectionChanged" AutomationProperties.AutomationId="AppList" AutomationProperties.Name="应用筛选" />
+                    SelectedItem="{Binding SelectedApp, Mode=TwoWay}" SelectionChanged="AppList_SelectionChanged" AutomationProperties.AutomationId="AppList" AutomationProperties.Name="应用筛选">
+            <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+              <Setter Property="ToolTip" Value="{Binding CatalogDescription}" />
+            </Style></ComboBox.ItemContainerStyle>
+          </ComboBox>
           <TextBlock Text="全部应用" IsHitTestVisible="False" Margin="10,0,24,0" VerticalAlignment="Center" Foreground="{DynamicResource TextBrush}">
             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers>
               <DataTrigger Binding="{Binding SelectedItem, ElementName=AppList}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible" /></DataTrigger>
@@ -139,7 +143,7 @@
           </TextBlock>
         </Grid>
         <Grid Width="215">
-          <TextBox x:Name="SearchInput" Style="{StaticResource InputBox}" MinHeight="34" TextChanged="SearchInput_TextChanged" AutomationProperties.Name="搜索连接" />
+          <TextBox x:Name="SearchInput" AutomationProperties.AutomationId="SearchInput" Style="{StaticResource InputBox}" MinHeight="34" TextChanged="SearchInput_TextChanged" AutomationProperties.Name="搜索连接" />
           <TextBlock Text="搜索域名、IP 或进程" Margin="10,0" VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource MutedBrush}">
             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed" /><Style.Triggers>
               <DataTrigger Binding="{Binding Text, ElementName=SearchInput}" Value=""><Setter Property="Visibility" Value="Visible" /></DataTrigger>
@@ -169,12 +173,12 @@
             </Style>
           </DataGrid.RowHeaderStyle>
           <DataGrid.Columns>
-            <DataGridTemplateColumn Header="应用程序" Width="1.5*" MinWidth="130" SortMemberPath="App">
+            <DataGridTemplateColumn Header="应用程序" Width="1.5*" MinWidth="130" SortMemberPath="DisplayApp">
               <DataGridTemplateColumn.CellTemplate><DataTemplate>
-                <Grid VerticalAlignment="Center" ToolTip="{Binding ProcessPath}">
+                <Grid VerticalAlignment="Center" ToolTip="{Binding ApplicationDescription}">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="25" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                   <Image Source="{Binding ProcessPath, Converter={StaticResource ApplicationIcon}}" Width="18" Height="18" />
-                  <TextBlock Grid.Column="1" Text="{Binding App}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Grid.Column="1" Text="{Binding DisplayApp}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                 </Grid>
               </DataTemplate></DataGridTemplateColumn.CellTemplate>
             </DataGridTemplateColumn>

@@ -4,4 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Catalog/ApplicationCatalog.json" LogicalName="ClashLens.ApplicationCatalog.json" />
+  </ItemGroup>
 </Project>

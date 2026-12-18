@@ -283,6 +283,26 @@ public sealed class ConnectionRow : INotifyPropertyChanged
     public string UploadDisplay => Source == "windows" ? "—" : FormatBytes(Upload);
 
     [JsonIgnore]
+    public KnownApplication? CatalogApplication => ApplicationCatalog.Resolve(App, ProcessPath);
+
+    [JsonIgnore]
+    public string DisplayApp => CatalogApplication?.Name ?? App;
+
+    [JsonIgnore]
+    public string ApplicationDescription
+    {
+        get
+        {
+            var labels = new List<string>();
+            if (CatalogApplication is { } known) labels.Add($"{known.Category} · 本地识别库标签");
+            if (!string.IsNullOrWhiteSpace(App)) labels.Add($"原始进程：{App}");
+            if (Pid > 0) labels.Add($"PID：{Pid}");
+            if (!string.IsNullOrWhiteSpace(ProcessPath)) labels.Add(ProcessPath);
+            return string.Join("\n", labels);
+        }
+    }
+
+    [JsonIgnore]
     public string TrafficDown => Source == "windows" ? "—" : "↓ " + FormatBytes(Download);
 
     [JsonIgnore]

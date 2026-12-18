@@ -10,6 +10,8 @@ func demoData(elapsed time.Duration, started time.Time) (*ClashSnapshot, map[str
 		return ClashConnection{ID: id, Metadata: Metadata{Process: app, ProcessPath: path, Host: host, DestinationIP: ip, DestinationPort: "443", SourceIP: "127.0.0.1", SourcePort: Port(src), Network: netw, Type: "HTTP", InboundName: inbound, InboundIP: "127.0.0.1", InboundPort: port}, Chains: chain, Rule: "DomainSuffix", RulePayload: host, Upload: up + n*800, Download: down + n*12000, Start: start}
 	}
 	connections := []ClashConnection{
+		// Synthetic example for alias search. No request is sent to this host.
+		makeConn("antigravity-font", "Antigravity.exe", `C:\Demo\Antigravity\Antigravity.exe`, "fonts.googleapis.com", "203.0.113.27", "55009", []string{"JP01 0.20x", "asp-random-JP"}, "mixed-in", "7897", "tcp", 2600, 11670),
 		makeConn("magpie-api", "Magpie.exe", `C:\Users\User\AppData\Local\Magpie\Magpie.exe`, "api.openai.com", "104.18.1.10", "51001", []string{"US01 0.20x", "ASP-muse-USA"}, "mixed-in", "7897", "tcp", 82000, 2400000),
 		makeConn("magpie-direct", "Magpie.exe", `C:\Users\User\AppData\Local\Magpie\Magpie.exe`, "api.example.com", "203.0.113.15", "51002", []string{"DIRECT"}, "mixed-in", "7897", "tcp", 16000, 92000),
 		makeConn("magpie-wrong", "Magpie.exe", `C:\Users\User\AppData\Local\Magpie\Magpie.exe`, "generativelanguage.googleapis.com", "142.250.1.1", "51003", []string{"JP01 0.20x", "asp-random-JP"}, "mixed-in", "7897", "tcp", 25000, 190000),

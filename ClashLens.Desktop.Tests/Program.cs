@@ -3,6 +3,37 @@ using System.Text.Json;
 using System.Collections.ObjectModel;
 
 var ok = 0;
+Check("built-in application catalog resolves exact names and aliases without guessing", () =>
+{
+    Assert(ApplicationCatalog.Count == 52);
+    var anti = ApplicationCatalog.Resolve("Antigravity.exe", @"C:\Demo\Antigravity\ANTIGRAVITY.EXE");
+    Assert(anti is { Name: "Antigravity", Category: "AI 与开发" } && anti.MatchesQuery("反重力"));
+    Assert(ApplicationCatalog.Resolve("magpie.exe", null)?.Name == "Magpie");
+    Assert(ApplicationCatalog.Resolve("antigravity-helper.exe", null) is null);
+    Assert(ApplicationCatalog.Resolve("反重力", null) is null);
+    Assert(ApplicationCatalog.Resolve("antigravity.exe", @"C:\Demo\other.exe") is null);
+    Assert(ApplicationCatalog.Resolve("", "") is null);
+    Assert(ApplicationCatalog.Resolve("msedgewebview2.exe", null)?.Category == "Windows 组件");
+});
+Check("application catalog uses full folder evidence for browser variants", () =>
+{
+    Assert(ApplicationCatalog.Resolve("sunbrowser.exe", @"C:\AdsPower\Browser\sunbrowser.exe")?.Name == "AdsPower SunBrowser");
+    Assert(ApplicationCatalog.Resolve("SUNBROWSER.EXE", @"C:\not-AdsPower\sunbrowser.exe")?.Name == "SunBrowser");
+    Assert(ApplicationCatalog.Resolve("sunbrowser.exe", "")?.Name == "SunBrowser");
+    var r = Row("proxy", ["JP01"]);
+    r.App = "Antigravity.exe";
+    r.ProcessPath = @"C:\Demo\Antigravity.exe";
+    r.AppKey = "connection-owner-a";
+    r.Pid = 123;
+    Assert(r.DisplayApp == "Antigravity" && r.ApplicationDescription.Contains("原始进程：Antigravity.exe"));
+    Assert(r.App == "Antigravity.exe" && r.AppKey == "connection-owner-a" && r.Pid == 123);
+    var second = Row("proxy", ["JP01"]);
+    second.App = r.App;
+    second.ProcessPath = @"D:\Another\Antigravity.exe";
+    second.AppKey = "connection-owner-b";
+    Assert(AppSummary.FromRows([r,second]).Count == 2);
+});
+
 Check("approved F window keeps six columns and a three-group detail dock", WpfBindingContractChecks.ValidateFLayout);
 Check("compact cells avoid guessing unconfirmed nodes or missing byte counts", () =>
 {

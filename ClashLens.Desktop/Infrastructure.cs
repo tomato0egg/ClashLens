@@ -217,11 +217,17 @@ public sealed class AppNavigationItem : INotifyPropertyChanged
     public required AppSummary Summary { get; set; }
     public required string HealthLevel { get; set; }
     public required string HealthLabel { get; set; }
-    public string Name => ApplicationNames.Get(Summary.Path, Summary.Name);
+    public string Name => ApplicationCatalog.Resolve(Summary.Name, Summary.Path)?.Name ?? ApplicationNames.Get(Summary.Path, Summary.Name);
     public string Path => Summary.Path;
     public int ConnectionCount => Summary.Rows.Count;
     public string Initial => string.IsNullOrWhiteSpace(Name) ? "?" : Name[..1].ToUpperInvariant();
     public string DisplayName => Name;
+    public string CatalogDescription => string.Join("\n", new[]
+    {
+        ApplicationCatalog.Resolve(Summary.Name, Summary.Path)?.Category,
+        Summary.Name,
+        Summary.Path
+    }.Where(static part => !string.IsNullOrWhiteSpace(part)));
     public ImageSource? IconSource => ApplicationIcons.Get(Path);
     public string Detail => $"{Summary.ActiveCount} 条连接 · {Summary.Rows.Select(static row => row.Pid).Where(static pid => pid > 0).Distinct().Count()} 个进程";
 

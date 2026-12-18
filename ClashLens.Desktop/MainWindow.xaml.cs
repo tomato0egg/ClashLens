@@ -274,7 +274,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         if (AlertsOnlyCheck.IsChecked == true || _alertsOnly) rows = rows.Where(static row => row.Assessment.Level is "error" or "review");
         if (query.Length > 0)
         {
-            rows = rows.Where(row => string.Join(' ', new[]
+            rows = rows.Where(row => row.CatalogApplication?.MatchesQuery(query) == true || string.Join(' ', new[]
             {
                 row.App, row.ProcessPath, row.Pid.ToString(), row.Destination, row.Metadata.DestinationIp,
                 row.Metadata.InboundName, row.Metadata.InboundPort, row.Metadata.Network, row.Metadata.Type,
@@ -318,6 +318,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             DetailChain.Text = "Clash 返回的完整 chains 顺序";
             DetailRule.Text = "命中规则待提供";
             DetailApp.Text = "—";
+            DetailApp.ToolTip = null;
             DetailNetwork.Text = "—";
             DetailInbound.Text = "—";
             DetailProtocol.Text = "—";
@@ -361,7 +362,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         SetRouteSteps(row.Source == "clash" ? row.Route.Chains : []);
         DetailRule.Text = string.Join(" · ", new[] { row.Rule, row.RulePayload }.Where(static item => item.Length > 0));
         if (DetailRule.Text.Length == 0) DetailRule.Text = "命中规则未提供";
-        DetailApp.Text = row.Pid == 0 ? row.App : $"{row.App}  ·  PID {row.Pid}";
+        DetailApp.Text = row.Pid == 0 ? row.DisplayApp : $"{row.DisplayApp}  ·  PID {row.Pid}";
+        DetailApp.ToolTip = row.ApplicationDescription;
         DetailNetwork.Text = string.Join(" · ", new[] { row.Metadata.Network.ToUpperInvariant(), row.Metadata.Type }.Where(static item => item.Length > 0));
         DetailInbound.Text = string.Join("  ", new[] { row.Metadata.InboundName, row.Metadata.InboundPort.Length > 0 ? ":" + row.Metadata.InboundPort : "" }.Where(static item => item.Length > 0));
         if (DetailInbound.Text.Length == 0) DetailInbound.Text = "未提供";
