@@ -1,67 +1,112 @@
 <Window x:Class="ClashLens.Desktop.NetworkTestDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="分流测试 · ClashLens" Width="790" Height="618" MinWidth="670" MinHeight="530"
+        Title="分流测试 · ClashLens" Width="1050" Height="720" MinWidth="750" MinHeight="600"
         WindowStartupLocation="CenterOwner" AutomationProperties.AutomationId="NetworkTestDialog">
-  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="22,18,22,18">
-      <TextBlock Text="分流测试" FontSize="23" FontWeight="SemiBold" />
-      <TextBlock Text="从这台电脑访问一个网站，分别查看 HTTP 响应和可确认的代理路径。结果只代表本次请求，不代表其他应用。"
-                 TextWrapping="Wrap" Foreground="{DynamicResource MutedBrush}" Margin="0,6,0,14" />
+  <Window.Resources>
+    <Style x:Key="ProbeCard" TargetType="Border">
+      <Setter Property="Background" Value="{DynamicResource PanelBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="9" />
+      <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style x:Key="ProbeCell" TargetType="TextBlock">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="7,0,4,0" />
+    </Style>
+  </Window.Resources>
+  <Grid Margin="20,16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+    <DockPanel Margin="0,0,0,11">
+      <CheckBox x:Name="MaskIp" DockPanel.Dock="Right" Content="隐藏 IP" VerticalAlignment="Center"
+                AutomationProperties.AutomationId="NetworkTestMask" Checked="MaskIp_Changed" Unchecked="MaskIp_Changed" />
+      <StackPanel>
+        <TextBlock Text="网站分流测试" FontSize="25" FontWeight="SemiBold" />
+        <TextBlock Text="在同一屏对照各站点看到的出口，不需要打开任何本地应用。"
+                   Foreground="{DynamicResource MutedBrush}" Margin="0,4,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+    </DockPanel>
+    <StackPanel Grid.Row="1" Margin="0,0,0,10">
       <Grid>
-        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-        <ComboBox x:Name="TargetPicker" Style="{StaticResource FilterCombo}" DisplayMemberPath="DisplayName"
-                  SelectionChanged="TargetPicker_SelectionChanged" AutomationProperties.AutomationId="NetworkTestTargetPicker" AutomationProperties.Name="测试站点" Margin="0,0,8,0" />
-        <Button Grid.Column="1" Content="管理自定义网址" AutomationProperties.AutomationId="NetworkTestCustomToggle" Style="{StaticResource ActionButton}" Click="ToggleCustom_Click" />
+        <Grid.ColumnDefinitions><ColumnDefinition Width="185" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+        <ComboBox x:Name="ModePicker" Style="{StaticResource FilterCombo}" SelectedIndex="0"
+                  SelectionChanged="ModePicker_SelectionChanged" Margin="0,0,8,0" AutomationProperties.Name="分流测试网络方式">
+          <ComboBoxItem Content="系统代理" /><ComboBoxItem Content="指定本机 HTTP 代理" /><ComboBoxItem Content="不用 HTTP 代理" />
+        </ComboBox>
+        <TextBox x:Name="ProxyAddress" Grid.Column="1" Style="{StaticResource InputBox}" Visibility="Collapsed" Margin="0,0,8,0" MaxLength="100" TextChanged="ProxyAddress_Changed"
+                 AutomationProperties.Name="本机 HTTP 代理地址" ToolTip="本机 HTTP / Mixed 端口，例如 127.0.0.1:7897" />
+        <StackPanel Grid.Column="2" Orientation="Horizontal">
+          <Button x:Name="CustomToggle" Content="添加网站" AutomationProperties.AutomationId="NetworkTestCustomToggle" Style="{StaticResource ActionButton}" Click="ToggleCustom_Click" />
+          <Button x:Name="SingleButton" Content="测试选中项" Style="{StaticResource ActionButton}" Click="Single_Click" Margin="6,0,0,0" />
+          <Button x:Name="StartButton" Content="一键检测" Style="{StaticResource PrimaryButton}" Click="Start_Click" Margin="6,0,0,0" AutomationProperties.AutomationId="NetworkTestStart" />
+          <Button x:Name="CancelButton" Content="取消" Style="{StaticResource ActionButton}" Click="Cancel_Click" IsEnabled="False" Margin="6,0,0,0" />
+        </StackPanel>
       </Grid>
-      <TextBlock x:Name="TargetAddress" Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,5,0,9" TextTrimming="CharacterEllipsis" />
-      <Border x:Name="CustomPane" Visibility="Collapsed" Background="{DynamicResource PanelRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
+      <TextBlock x:Name="ModeHint" Text="使用系统代理设置；测试请求直接发往列表中的站点。"
+                 Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,5,0,0" TextWrapping="Wrap" />
+    </StackPanel>
+      <Border Grid.Row="2" x:Name="CustomPane" Visibility="Collapsed" Background="{DynamicResource PanelRaisedBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
               Padding="10" CornerRadius="7" Margin="0,0,0,10">
         <Grid>
           <Grid.ColumnDefinitions><ColumnDefinition Width="155" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
           <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
           <TextBlock Text="显示名称" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
-          <TextBlock Grid.Column="1" Text="网址（HTTP/HTTPS，不带账号或查询参数）" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
+          <TextBlock Grid.Column="1" Text="网址（HTTPS /cdn-cgi/trace 支持出口检测）" Style="{StaticResource SectionLabel}" Margin="0,0,0,4" />
           <TextBox x:Name="CustomName" AutomationProperties.AutomationId="NetworkTestCustomName" Grid.Row="1" Style="{StaticResource InputBox}" MaxLength="36" Margin="0,0,8,0" AutomationProperties.Name="自定义网址名称" />
           <TextBox x:Name="CustomUrl" AutomationProperties.AutomationId="NetworkTestCustomUrl" Grid.Row="1" Grid.Column="1" Style="{StaticResource InputBox}" MaxLength="300" Margin="0,0,8,0" AutomationProperties.Name="自定义网址地址" />
           <Button Grid.Row="1" Grid.Column="2" Content="保存网址" AutomationProperties.AutomationId="NetworkTestCustomSave" Style="{StaticResource ActionButton}" Click="SaveCustom_Click" />
         </Grid>
       </Border>
-      <Grid Margin="0,2,0,7">
-        <Grid.ColumnDefinitions><ColumnDefinition Width="182" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-        <ComboBox x:Name="ModePicker" Style="{StaticResource FilterCombo}" SelectedIndex="0" SelectionChanged="ModePicker_SelectionChanged" Margin="0,0,8,0"
-                  AutomationProperties.Name="分流测试网络方式">
-          <ComboBoxItem Content="系统代理" />
-          <ComboBoxItem Content="指定本机 HTTP 代理" />
-          <ComboBoxItem Content="不用 HTTP 代理" />
-        </ComboBox>
-        <TextBox x:Name="ProxyAddress" Grid.Column="1" Style="{StaticResource InputBox}" IsEnabled="False" Margin="0,0,8,0" MaxLength="100"
-                 AutomationProperties.Name="本机 HTTP 代理地址" ToolTip="输入本机 HTTP 或 Mixed 端口，例如 127.0.0.1:7897；不要填 Clash 控制器端口" />
-        <StackPanel Grid.Column="2" Orientation="Horizontal">
-          <Button x:Name="StartButton" Content="开始测试" Style="{StaticResource PrimaryButton}" Click="Start_Click" AutomationProperties.AutomationId="NetworkTestStart" />
-          <Button x:Name="CancelButton" Content="取消" Style="{StaticResource ActionButton}" Click="Cancel_Click" IsEnabled="False" Margin="6,0,0,0" />
+    <Grid Grid.Row="3" Margin="0,0,0,10">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1*" /><ColumnDefinition Width="2.6*" /></Grid.ColumnDefinitions>
+      <Border Style="{StaticResource ProbeCard}" Margin="0,0,8,0">
+        <StackPanel>
+          <TextBlock Text="参考出口 · Cloudflare" Style="{StaticResource SectionLabel}" />
+          <TextBlock x:Name="ReferenceIp" AutomationProperties.AutomationId="NetworkTestReference" Text="—" FontSize="17" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Margin="0,5,0,0" />
+          <TextBlock x:Name="ReferenceRegion" Text="当前所选网络方式" Foreground="{DynamicResource MutedBrush}" Margin="0,3,0,0" />
         </StackPanel>
-      </Grid>
-      <TextBlock x:Name="ModeHint" Text="使用本机系统代理设置；系统可能对部分站点绕过代理。" Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
-      <TextBlock x:Name="TestStatus" Text="请选择站点，再点击开始测试。" Margin="0,13,0,8" FontWeight="SemiBold" TextWrapping="Wrap" />
-      <UniformGrid Columns="2">
-        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12" Margin="0,0,8,0">
-          <StackPanel>
-            <TextBlock Text="HTTP 响应" Style="{StaticResource SectionLabel}" />
-            <TextBlock x:Name="HttpResult" Text="—" FontSize="16" FontWeight="SemiBold" Margin="0,7,0,0" TextWrapping="Wrap" />
-            <TextBlock x:Name="HttpDetail" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-        <Border Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="12">
-          <StackPanel>
-            <TextBlock Text="Clash/Mihomo 路径" Style="{StaticResource SectionLabel}" />
-            <TextBlock x:Name="RouteResult" Text="—" FontSize="16" FontWeight="SemiBold" Margin="0,7,0,0" TextWrapping="Wrap" />
-            <TextBlock x:Name="RouteDetail" Foreground="{DynamicResource MutedBrush}" Margin="0,5,0,0" TextWrapping="Wrap" />
-          </StackPanel>
-        </Border>
-      </UniformGrid>
-      <TextBlock Text="仅发送一次 HTTP 请求，不读网页正文、不登录、不跟随跳转。「不用 HTTP 代理」仍可能被 TUN 或系统路由接管。"
-                 Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,10,0,0" />
+      </Border>
+      <Border Grid.Column="1" Style="{StaticResource ProbeCard}">
+        <StackPanel>
+          <TextBlock x:Name="SummaryTitle" Text="分流出口 IP 汇总" FontWeight="SemiBold" AutomationProperties.AutomationId="NetworkTestSummary" />
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" MaxHeight="72" Margin="0,5,0,0">
+            <ItemsControl x:Name="SummaryList">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate><DataTemplate>
+                <Border Background="{DynamicResource AccentSoftBrush}" CornerRadius="5" Padding="8,4" Margin="0,0,6,4">
+                  <TextBlock Text="{Binding}" Foreground="{DynamicResource AccentBrush}" />
+                </Border>
+              </DataTemplate></ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Grid>
+    <TextBlock Grid.Row="4" x:Name="TestStatus" Text="点击「一键检测」检查全部网站，也可以只测选中项。"
+               Foreground="{DynamicResource MutedBrush}" Margin="1,0,0,7" TextWrapping="Wrap" />
+    <Border Grid.Row="5" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6">
+      <DataGrid x:Name="ResultsGrid" AutomationProperties.AutomationId="NetworkTestResults" AutomationProperties.Name="网站分流明细"
+                SelectionChanged="ResultsGrid_SelectionChanged" AutoGenerateColumns="False" IsReadOnly="True"
+                HeadersVisibility="Column" SelectionMode="Single" CanUserAddRows="False" CanUserReorderColumns="False"
+                RowHeight="36" ColumnHeaderHeight="35" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">
+        <DataGrid.Columns>
+          <DataGridTextColumn Header="网站 / 类别" Binding="{Binding Name}" ElementStyle="{StaticResource ProbeCell}" Width="1.28*" MinWidth="135" />
+          <DataGridTextColumn Header="出口 IP" Binding="{Binding Ip}" ElementStyle="{StaticResource ProbeCell}" Width="1.3*" MinWidth="120" />
+          <DataGridTextColumn Header="国家 / 地区" Binding="{Binding Location}" ElementStyle="{StaticResource ProbeCell}" Width="0.75*" MinWidth="80" />
+          <DataGridTextColumn Header="HTTP / 耗时" Binding="{Binding Http}" ElementStyle="{StaticResource ProbeCell}" Width="0.95*" MinWidth="105" />
+          <DataGridTextColumn Header="Clash 路径（辅助）" Binding="{Binding Path}" ElementStyle="{StaticResource ProbeCell}" Width="1.3*" MinWidth="134" />
+        </DataGrid.Columns>
+      </DataGrid>
+    </Border>
+    <StackPanel Grid.Row="6" Margin="1,8,0,0">
+      <TextBlock x:Name="RowDetails" TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis" />
+      <TextBlock Text="只有目标站点回报的 IP 才计入汇总。未知不代表不通；节点地址也不等于公网出口。"
+                 Foreground="{DynamicResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0" />
     </StackPanel>
-  </ScrollViewer>
+  </Grid>
 </Window>

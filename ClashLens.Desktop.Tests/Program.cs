@@ -5,7 +5,7 @@ using System.Collections.ObjectModel;
 var ok = 0;
 Check("network test presets and manual URLs are constrained HTTP targets", () =>
 {
-    Assert(NetworkTest.Presets.Count == 19);
+    Assert(NetworkTest.Presets.Count == 31);
     Assert(NetworkTest.Presets.All(item => NetworkTest.TryTarget(item.Url, out _)));
     Assert(NetworkTest.TryTarget("example.com/path", out var address) && address!.Scheme == "https");
     Assert(!NetworkTest.TryTarget("https://user:secret@example.com/", out _));
@@ -23,6 +23,32 @@ Check("HTTP measurement uses loopback only in tests, does not follow redirects, 
     Assert(direct.Result.StatusCode == 302 && direct.Request.StartsWith("GET /sample ", StringComparison.Ordinal));
     var proxy = MeasureNetworkFixture(useProxy: true).GetAwaiter().GetResult();
     Assert(proxy.Result.StatusCode == 302 && proxy.Request.StartsWith("GET http://example.test/sample ", StringComparison.Ordinal));
+});
+Check("trace only accepts a single valid peer IP for the exact diagnostic host", () =>
+{
+    Assert(NetworkTest.ReferenceTarget.ReportsEgress);
+    Assert(NetworkTest.Presets.Count(x => x.ReportsEgress) == 13);
+    Assert(!new NetworkTestTarget("HTTP", "http://example.test/cdn-cgi/trace").ReportsEgress);
+    Assert(!new NetworkTestTarget("Home", "https://example.test/").ReportsEgress);
+    Assert(NetworkTest.ParseTrace("h=Example.test\r\nip=203.0.113.8\r\nloc=JP\r\ncolo=NRT", "example.test") == new NetworkEgress("203.0.113.8", "JP"));
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=2001:0db8::2\nloc=XX", "example.test") == new NetworkEgress("2001:db8::2", ""));
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=::ffff:203.0.113.8", "example.test")?.Address == "203.0.113.8");
+    Assert(NetworkTest.ParseTrace("h=other.test\nip=203.0.113.8", "example.test") is null);
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=127.0.0.1", "example.test") is null);
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=10.0.0.1", "example.test") is null);
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=203.0.113.8\nip=203.0.113.9", "example.test") is null);
+    Assert(NetworkTest.ParseTrace("h=example.test\nip=not-an-ip", "example.test") is null);
+});
+Check("an HTTP fixture measures traces without confusing HTTP success with an egress IP", () =>
+{
+    const string trace = "h=example.test\nip=203.0.113.8\nloc=JP\n";
+    var seen = MeasureNetworkFixture(true, trace, true).GetAwaiter().GetResult();
+    Assert(seen.Result.StatusCode == 200 && seen.Result.Egress == new NetworkEgress("203.0.113.8", "JP"));
+    Assert(MeasureNetworkFixture(true, trace, false).GetAwaiter().GetResult().Result.Egress is null);
+    var large = MeasureNetworkFixture(true, trace + new string('x', 4100), true).GetAwaiter().GetResult();
+    Assert(large.Result.StatusCode == 200 && large.Result.Egress is null);
+    var html = MeasureNetworkFixture(true, trace, true, "text/html").GetAwaiter().GetResult();
+    Assert(html.Result.StatusCode == 200 && html.Result.Egress is null);
 });
 Check("route evidence requires a new matching request from this process and never uses demo data", () =>
 {
@@ -293,7 +319,7 @@ static ConnectionRow Row(string kind, string[] chains, string path = @"C:\Apps\b
     Active = true, Route = new RouteInfo { Kind = kind, Chains = chains.ToList() }
 };
 
-static async Task<(NetworkTestResult Result, string Request)> MeasureNetworkFixture(bool useProxy)
+static async Task<(NetworkTestResult Result, string Request)> MeasureNetworkFixture(bool useProxy, string? trace = null, bool readTrace = false, string media = "text/plain")
 {
     using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
     listener.Start();
@@ -307,12 +333,15 @@ static async Task<(NetworkTestResult Result, string Request)> MeasureNetworkFixt
         var line = await reader.ReadLineAsync(deadline.Token) ?? "";
         string? header;
         do { header = await reader.ReadLineAsync(deadline.Token); } while (!string.IsNullOrEmpty(header));
-        await stream.WriteAsync("HTTP/1.1 302 Found\r\nLocation: http://example.invalid/should-not-be-contacted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), deadline.Token);
+        var reply = trace is null
+            ? "HTTP/1.1 302 Found\r\nLocation: http://example.invalid/should-not-be-contacted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            : $"HTTP/1.1 200 OK\r\nContent-Type: {media}\r\nContent-Length: {trace.Length}\r\nConnection: close\r\n\r\n{trace}";
+        await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(reply), deadline.Token);
         return line;
     }, deadline.Token);
     var loopback = new Uri($"http://127.0.0.1:{port}");
     var target = useProxy ? new Uri("http://example.test/sample") : new Uri(loopback, "/sample");
     var result = await NetworkTest.ProbeAsync(target, useProxy ? NetworkTestMode.LocalHttpProxy : NetworkTestMode.NoHttpProxy,
-        useProxy ? loopback : null, deadline.Token);
+        useProxy ? loopback : null, deadline.Token, readTrace: readTrace);
     return (result, await receiver);
 }

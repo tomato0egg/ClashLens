@@ -201,6 +201,19 @@ jobs:
             }
             $probeStart = Find-InProbe 'NetworkTestStart'
             if (-not $probeStart -or $probeStart.Current.IsEnabled) { throw 'Demo should not enable real network probes' }
+            $resultsGrid = Find-InProbe 'NetworkTestResults'
+            $summaryLabel = Find-InProbe 'NetworkTestSummary'
+            $referenceLabel = Find-InProbe 'NetworkTestReference'
+            if (-not $resultsGrid -or -not $summaryLabel -or -not $referenceLabel) { throw 'Egress dashboard layout was not visible' }
+            if (-not $summaryLabel.Current.Name.Contains('2 个') -or $referenceLabel.Current.Name -ne '192.0.2.12') {
+              throw 'Dashboard did not summarize its two distinct synthetic egress IPs'
+            }
+            $mask = (Find-InProbe 'NetworkTestMask').GetCurrentPattern([Windows.Automation.TogglePattern]::Pattern)
+            $mask.Toggle()
+            for ($attempt = 0; $attempt -lt 10 -and $referenceLabel.Current.Name -ne '已隐藏'; $attempt++) { Start-Sleep -Milliseconds 120 }
+            if ($referenceLabel.Current.Name -ne '已隐藏') { throw 'Hide IP did not mask the reference address' }
+            $mask.Toggle()
+            Write-Host 'Egress dashboard grouped sites per reported IP and toggled IP masking.'
             (Find-InProbe 'NetworkTestCustomToggle').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
             $customName = $null
             for ($attempt = 0; $attempt -lt 10; $attempt++) {
