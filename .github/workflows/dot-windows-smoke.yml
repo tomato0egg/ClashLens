@@ -1,0 +1,123 @@
+name: Windows smoke test (temporary)
+on:
+  push:
+    branches: ['dot/windows-smoke-test']
+    paths: ['.github/workflows/dot-windows-smoke.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  windows-smoke:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      EnableSourceControlManagerQueries: 'false'
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+          cache: false
+      - name: Build and run existing tests
+        id: build
+        shell: pwsh
+        run: |
+          & ./build-windows.ps1
+          if ($LASTEXITCODE -ne 0) { throw "Build failed: $LASTEXITCODE" }
+      - name: Check the WPF main window in demo mode
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path 'build/windows-x64/ClashLens.exe').Path
+          $desktop = Start-Process -FilePath $exe -ArgumentList '--demo' -PassThru
+          try {
+            $deadline = [DateTime]::UtcNow.AddSeconds(40)
+            do {
+              $desktop.Refresh()
+              if ($desktop.HasExited) { throw "Desktop exited before showing a main window: $($desktop.ExitCode)" }
+              if ($desktop.MainWindowHandle -ne [IntPtr]::Zero) { break }
+              Start-Sleep -Milliseconds 400
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if ($desktop.MainWindowHandle -eq [IntPtr]::Zero) { throw 'WPF main window did not appear' }
+            if ($desktop.MainWindowTitle -notmatch '^ClashLens') { throw "Unexpected main window: $($desktop.MainWindowTitle)" }
+            Start-Sleep -Seconds 4
+            $desktop.Refresh()
+            if ($desktop.HasExited -or -not $desktop.Responding) { throw 'ClashLens did not stay responsive' }
+            Write-Host 'WPF demo window appeared and remained responsive.'
+          } finally {
+            $desktop.Refresh()
+            if (-not $desktop.HasExited) {
+              [void]$desktop.CloseMainWindow()
+              if (-not $desktop.WaitForExit(4000)) { Stop-Process -Id $desktop.Id -Force -ErrorAction SilentlyContinue }
+            }
+          }
+      - name: Check WinDivert capture against generated localhost traffic
+        if: ${{ !cancelled() && steps.build.conclusion == 'success' }}
+        shell: pwsh
+        run: |
+          $scratch = Join-Path $env:RUNNER_TEMP 'clashlens-local-smoke'
+          New-Item -ItemType Directory -Path $scratch -Force | Out-Null
+          Copy-Item 'ClashLens.Desktop/Assets/WinDivert.dll','ClashLens.Desktop/Assets/WinDivert64.sys' $scratch
+          $coreExe = Join-Path $scratch 'ClashLensCore.exe'
+          & go build -trimpath -o $coreExe .
+          if ($LASTEXITCODE -ne 0) { throw "Core build failed: $LASTEXITCODE" }
+          $output = Join-Path $scratch 'stdout.txt'
+          $errors = Join-Path $scratch 'stderr.txt'
+          $core = Start-Process -FilePath $coreExe -ArgumentList '-desktop' -RedirectStandardOutput $output -RedirectStandardError $errors -PassThru
+          $server = $client = $peer = $null
+          try {
+            $handshake = $null
+            $deadline = [DateTime]::UtcNow.AddSeconds(35)
+            do {
+              $core.Refresh()
+              if ($core.HasExited) { throw "Core exited before handshake: $($core.ExitCode)" }
+              $line = Get-Content -LiteralPath $output -TotalCount 1 -ErrorAction SilentlyContinue
+              if ($line) {
+                try { $handshake = $line | ConvertFrom-Json -ErrorAction Stop } catch {}
+              }
+              if ($handshake) { break }
+              Start-Sleep -Milliseconds 350
+            } while ([DateTime]::UtcNow -lt $deadline)
+            if (-not $handshake -or -not $handshake.token) { throw 'No desktop API handshake' }
+            $uri = [Uri]$handshake.endpoint
+            if ($uri.Scheme -ne 'http' -or $uri.Host -ne '127.0.0.1') { throw 'Expected loopback-only core API' }
+            $snapshotUrl = [Uri]::new($uri, '/api/snapshot')
+            $headers = @{'X-ClashLens-Token' = $handshake.token}
+            $before = Invoke-RestMethod -Uri $snapshotUrl -Headers $headers -MaximumRedirection 0 -TimeoutSec 4
+            if ($before.demo) { throw 'Expected actual system capture, not demo mode' }
+            Write-Host "Capture state: $($before.capture.state); native state: $($before.native.state); message: $($before.capture.message)"
+            if (-not $before.capture.supported) { throw 'WinDivert capture not supported or failed to initialize' }
+            $server = [Net.Sockets.TcpListener]::new([Net.IPAddress]::Loopback, 0)
+            $server.Start()
+            $port = $server.LocalEndpoint.Port
+            $client = [Net.Sockets.TcpClient]::new()
+            $client.Connect([Net.IPAddress]::Loopback, $port)
+            $peer = $server.AcceptTcpClient()
+            $payload = [byte[]]::new(1024)
+            $matched = $false
+            for ($i = 0; $i -lt 14; $i++) {
+              $client.GetStream().Write($payload, 0, $payload.Length)
+              Start-Sleep -Seconds 1
+              $after = Invoke-RestMethod -Uri $snapshotUrl -Headers $headers -MaximumRedirection 0 -TimeoutSec 4
+              $matched = @($after.rows | Where-Object {
+                ([string]$_.metadata.destinationPort -eq [string]$port -or [string]$_.metadata.sourcePort -eq [string]$port) -and
+                ([long]$_.upload + [long]$_.download -gt 0)
+              }).Count -gt 0
+              if ($matched -and $after.capture.packets -gt $before.capture.packets) { break }
+            }
+            Write-Host "Capture counter: $($before.capture.packets) -> $($after.capture.packets); generated TCP flow matched: $matched"
+            if (-not $matched -or $after.capture.packets -le $before.capture.packets) { throw 'No byte-counted capture of the generated flow' }
+          } finally {
+            if ($peer) { $peer.Dispose() }
+            if ($client) { $client.Dispose() }
+            if ($server) { $server.Stop() }
+            $core.Refresh()
+            if (-not $core.HasExited) { Stop-Process -Id $core.Id -Force -ErrorAction SilentlyContinue }
+          }
