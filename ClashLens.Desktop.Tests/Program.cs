@@ -63,6 +63,22 @@ Check("unavailable capture retains empty real data", () =>
     Assert(snapshot.Rows.Count == 0 && !snapshot.Demo && !snapshot.Connected);
     Assert(snapshot.Capture.State == "unavailable");
 });
+Check("empty table offers a fix specific to the cause", () =>
+{
+    var snapshot = new ViewSnapshot();
+    Assert(ConnectionEmptyState.For(snapshot, false, false).Action == EmptyConnectionAction.OpenDiagnostics);
+    snapshot.Capture.State = "starting";
+    Assert(ConnectionEmptyState.For(snapshot, false, false).Action == EmptyConnectionAction.None);
+    snapshot.Native.Supported = true;
+    Assert(ConnectionEmptyState.For(snapshot, false, false).Action == EmptyConnectionAction.OpenDataSources);
+    Assert(ConnectionEmptyState.For(snapshot, false, true).Action == EmptyConnectionAction.ShowTransport);
+    snapshot.Connected = true;
+    Assert(ConnectionEmptyState.For(snapshot, false, false).Action == EmptyConnectionAction.None);
+    snapshot.Demo = true;
+    snapshot.Rows.Add(Row("proxy", ["demo"]));
+    Assert(ConnectionEmptyState.For(snapshot, true, false).Action == EmptyConnectionAction.ResetFilters);
+    Assert(ConnectionEmptyState.For(snapshot, false, false).Action == EmptyConnectionAction.None);
+});
 Check("system rows without a proxy chain remain inspectable and exportable", () =>
 {
     const string json = "{\"source\":\"windows\",\"route\":{\"kind\":\"direction-unknown\",\"chains\":null}}";

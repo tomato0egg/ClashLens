@@ -32,6 +32,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private DiagnosticsDialog? _diagnosticsDialog;
     private bool _detailsOpen;
     private bool _monitoringStopped;
+    private bool _resettingFilters;
+    private EmptyConnectionAction _emptyAction;
 
     public ObservableCollection<AppNavigationItem> Applications { get; } = [];
     public ObservableCollection<ConnectionRow> FilteredConnections { get; } = [];
@@ -241,8 +243,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         if (SelectedApp is null)
         {
-            PageTitle.Text = _alertsOnly ? "需要关注" : "所有应用";
-            PageSubtitle.Text = "优先显示已确认访问 · 可展开查看本机通信与底层连接";
+            PageTitle.Text = _alertsOnly ? "需要关注" : "全部连接";
+            PageSubtitle.Text = "按应用查看目标、出口和流量，点一行展开详情";
             return;
         }
         PageTitle.Text = SelectedApp.Name;
@@ -251,7 +253,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
 
     private void RefreshConnections()
     {
-        if (_snapshot is null) return;
+        if (_snapshot is null || _resettingFilters) return;
         var previousId = SelectedConnection?.Id;
         var query = SearchInput.Text.Trim();
         var route = RouteFilter.SelectedValue as string ?? "all";
@@ -280,13 +282,13 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         VisibleConnectionCountText.Text = ShowTransportCheck.IsChecked == true || hidden == 0 ? $"{filtered.Count} 条" : $"{filtered.Count} 条 · 已折叠 {hidden} 条本机 / 底层连接";
         EmptyState.Visibility = filtered.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         ConnectionsGrid.Visibility = filtered.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-        EmptyConnectButton.Visibility = _snapshot.Connected || _snapshot.Demo ? Visibility.Collapsed : Visibility.Visible;
-        EmptyConnectButton.Content = "查看数据源";
-        EmptyTitle.Text = _snapshot.Demo ? "演示连接" : _snapshot.Rows.Count == 0 ? "未检测到活动连接" : "没有匹配的连接";
-        EmptyDescription.Text = _snapshot.Demo
-            ? "当前显示明确启用的示例数据。"
-            : hidden > 0 && ShowTransportCheck.IsChecked != true ? "当前只有本机或底层连接。勾选“本机 / 底层连接”可查看原始端点；节点与真实访问目标需要对应代理数据源。"
-            : "打开目标应用并发起网络请求。没有检测到的数据保持空白；点击诊断查看数据源与采集状态。";
+        var empty = ConnectionEmptyState.For(_snapshot, query.Length > 0 || SelectedApp is not null
+            || route != "all" || AlertsOnlyCheck.IsChecked == true || _alertsOnly, hidden > 0 && ShowTransportCheck.IsChecked != true);
+        _emptyAction = empty.Action;
+        EmptyActionButton.Visibility = empty.Action == EmptyConnectionAction.None ? Visibility.Collapsed : Visibility.Visible;
+        EmptyActionButton.Content = empty.ActionLabel;
+        EmptyTitle.Text = empty.Title;
+        EmptyDescription.Text = empty.Description;
         SelectedConnection = previousId is null ? null : FilteredConnections.FirstOrDefault(row => row.Id == previousId);
         UpdateDetails(SelectedConnection);
         _updatingConnections = false;
@@ -408,6 +410,38 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         RefreshConnections();
     }
 
+    private async void EmptyActionButton_Click(object sender, RoutedEventArgs e)
+    {
+        switch (_emptyAction)
+        {
+            case EmptyConnectionAction.ResetFilters:
+                _resettingFilters = true;
+                try
+                {
+                    SearchInput.Clear();
+                    RouteFilter.SelectedValue = "all";
+                    _alertsOnly = false;
+                    AlertsOnlyCheck.IsChecked = false;
+                    AppList.SelectedItem = null;
+                    SelectedApp = null;
+                }
+                finally { _resettingFilters = false; }
+                UpdateHeader();
+                RefreshConnections();
+                SearchInput.Focus();
+                break;
+            case EmptyConnectionAction.ShowTransport:
+                ShowTransportCheck.IsChecked = true;
+                break;
+            case EmptyConnectionAction.OpenDiagnostics:
+                DiagnosticsButton_Click(sender, e);
+                break;
+            case EmptyConnectionAction.OpenDataSources:
+                await OpenSettingsAsync();
+                break;
+        }
+    }
+
     private async void SettingsButton_Click(object sender, RoutedEventArgs e) => await OpenSettingsAsync();
 
     private async void RescanButton_Click(object sender, RoutedEventArgs e)
@@ -452,7 +486,23 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     {
         _detailsOpen = visible;
         if (FindName("DetailsPane") is FrameworkElement pane) pane.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        if (FindName("DetailsColumn") is ColumnDefinition column) column.Width = new GridLength(visible ? 310 : 0);
+        if (FindName("DetailsColumn") is ColumnDefinition column) column.Width = new GridLength(visible ? 294 : 0);
+    }
+
+    private void Window_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.F && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            SearchInput.Focus();
+            SearchInput.SelectAll();
+            e.Handled = true;
+        }
+        else if (e.Key == Key.Escape && _detailsOpen && !RouteFilter.IsDropDownOpen && !RefreshInterval.IsDropDownOpen)
+        {
+            SetDetailsVisible(false);
+            ConnectionsGrid.Focus();
+            e.Handled = true;
+        }
     }
 
     private void CloseDetailsButton_Click(object sender, RoutedEventArgs e) => SetDetailsVisible(false);
