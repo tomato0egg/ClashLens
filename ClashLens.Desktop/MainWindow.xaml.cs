@@ -29,6 +29,7 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private bool _updatingAppList;
     private bool _updatingConnections;
     private EgressDialog? _egressDialog;
+    private NetworkTestDialog? _networkTestDialog;
     private DiagnosticsDialog? _diagnosticsDialog;
     private bool _detailsOpen;
     private double _detailsHeight = 214;
@@ -572,6 +573,14 @@ public partial class MainWindow : Window, INotifyPropertyChanged
     private void MoreButton_Click(object sender, RoutedEventArgs e) => MorePopup.IsOpen = !MorePopup.IsOpen;
 
     private void CloseDetailsButton_Click(object sender, RoutedEventArgs e) => SetDetailsVisible(false);
+
+    private void NetworkTest_Click(object sender, RoutedEventArgs e)
+    {
+        if (_networkTestDialog is not null) { _networkTestDialog.Activate(); return; }
+        _networkTestDialog = new NetworkTestDialog(_preferences, _api is null ? null : _api.SnapshotAsync, _demo) { Owner = this };
+        _networkTestDialog.Closed += (_, _) => _networkTestDialog = null;
+        _networkTestDialog.Show();
+    }
 
     private void EgressButton_Click(object sender, RoutedEventArgs e)
     {

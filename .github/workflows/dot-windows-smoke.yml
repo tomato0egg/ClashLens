@@ -180,16 +180,60 @@ jobs:
               throw 'Connection details were not positioned below the table'
             }
             Write-Host 'Selected a demo row and opened the bottom details dock.'
+            (Find-InWindow 'NetworkTestButton').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $probeId = [Windows.Automation.PropertyCondition]::new(
+              [Windows.Automation.AutomationElement]::NameProperty, '分流测试 · ClashLens')
+            $probeProcess = [Windows.Automation.PropertyCondition]::new(
+              [Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$desktop.Id)
+            $probeCondition = [Windows.Automation.AndCondition]::new($probeId, $probeProcess)
+            $probeDialog = $null
+            for ($attempt = 0; $attempt -lt 15; $attempt++) {
+              $probeDialog = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Children, $probeCondition)
+              if (-not $probeDialog) { $probeDialog = $window.FindFirst([Windows.Automation.TreeScope]::Descendants, $probeCondition) }
+              if ($probeDialog -and -not $probeDialog.Current.IsOffscreen) { break }
+              Start-Sleep -Milliseconds 220
+            }
+            if (-not $probeDialog -or $probeDialog.Current.IsOffscreen) { throw 'Network test dialog did not open' }
+            function Find-InProbe([string]$id) {
+              $condition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+              return $probeDialog.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+            }
+            $probeStart = Find-InProbe 'NetworkTestStart'
+            if (-not $probeStart -or $probeStart.Current.IsEnabled) { throw 'Demo should not enable real network probes' }
+            (Find-InProbe 'NetworkTestCustomToggle').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $customName = $null
+            for ($attempt = 0; $attempt -lt 10; $attempt++) {
+              $customName = Find-InProbe 'NetworkTestCustomName'
+              if ($customName -and -not $customName.Current.IsOffscreen) { break }
+              Start-Sleep -Milliseconds 200
+            }
+            $customName.GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('本地测试样例')
+            (Find-InProbe 'NetworkTestCustomUrl').GetCurrentPattern([Windows.Automation.ValuePattern]::Pattern).SetValue('https://example.test/')
+            (Find-InProbe 'NetworkTestCustomSave').GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+            $savedTarget = $false
+            for ($attempt = 0; $attempt -lt 12; $attempt++) {
+              $settingsPath = Join-Path $env:LOCALAPPDATA 'ClashLens/settings.json'
+              if (Test-Path $settingsPath) {
+                $preferences = Get-Content $settingsPath -Raw | ConvertFrom-Json
+                $savedTarget = @($preferences.CustomNetworkTargets | Where-Object { $_.Url -eq 'https://example.test/' }).Count -eq 1
+              }
+              if ($savedTarget) { break }
+              Start-Sleep -Milliseconds 220
+            }
+            if (-not $savedTarget) { throw 'Custom network test target was not persisted' }
+            Write-Host 'Network test dialog opened and persisted a custom target without sending a request.'
+
 
             try {
               Add-Type -AssemblyName System.Drawing.Common
-              $box = $window.Current.BoundingRectangle
+              $box = $probeDialog.Current.BoundingRectangle
               $bitmap = [Drawing.Bitmap]::new([int]$box.Width,[int]$box.Height)
               try {
                 $graphics = [Drawing.Graphics]::FromImage($bitmap)
                 try {
                   $dc = $graphics.GetHdc()
-                  try { $drawn = [ClashLensDemoWindow]::PrintWindow($desktop.MainWindowHandle, $dc, 2) }
+                  try { $drawn = [ClashLensDemoWindow]::PrintWindow([IntPtr]::new($probeDialog.Current.NativeWindowHandle), $dc, 2) }
                   finally { $graphics.ReleaseHdc($dc) }
                 } finally { $graphics.Dispose() }
                 if ($drawn) {

@@ -3,6 +3,50 @@ using System.Text.Json;
 using System.Collections.ObjectModel;
 
 var ok = 0;
+Check("network test presets and manual URLs are constrained HTTP targets", () =>
+{
+    Assert(NetworkTest.Presets.Count == 19);
+    Assert(NetworkTest.Presets.All(item => NetworkTest.TryTarget(item.Url, out _)));
+    Assert(NetworkTest.TryTarget("example.com/path", out var address) && address!.Scheme == "https");
+    Assert(!NetworkTest.TryTarget("https://user:secret@example.com/", out _));
+    Assert(!NetworkTest.TryTarget("https://example.com/?token=hidden", out _));
+    Assert(!NetworkTest.TryTarget("https://example.com:9090/", out _));
+    Assert(!NetworkTest.TryTarget("file:///C:/Windows/System32", out _));
+    Assert(NetworkTest.TryLocalProxy("127.0.0.1:7897", out var local) && local!.Port == 7897);
+    Assert(NetworkTest.TryLocalProxy("[::1]:7897", out _));
+    Assert(!NetworkTest.TryLocalProxy("192.0.2.1:7897", out _));
+    Assert(!NetworkTest.TryLocalProxy("127.0.0.1", out _));
+});
+Check("HTTP measurement uses loopback only in tests, does not follow redirects, and respects explicit proxy", () =>
+{
+    var direct = MeasureNetworkFixture(useProxy: false).GetAwaiter().GetResult();
+    Assert(direct.Result.StatusCode == 302 && direct.Request.StartsWith("GET /sample ", StringComparison.Ordinal));
+    var proxy = MeasureNetworkFixture(useProxy: true).GetAwaiter().GetResult();
+    Assert(proxy.Result.StatusCode == 302 && proxy.Request.StartsWith("GET http://example.test/sample ", StringComparison.Ordinal));
+});
+Check("route evidence requires a new matching request from this process and never uses demo data", () =>
+{
+    var start = DateTimeOffset.UtcNow;
+    var row = Row("proxy", ["JP01"]);
+    row.Id = "new-id";
+    row.Source = "clash";
+    row.Pid = 1254;
+    row.FirstSeen = start.AddSeconds(1);
+    row.Metadata.Host = "example.com";
+    row.Metadata.DestinationPort = "443";
+    var snapshot = new ViewSnapshot { Rows = [row] };
+    var target = new Uri("https://example.com/");
+    Assert(NetworkTest.FindRoute(snapshot, target, 1254, start, new HashSet<string>())?.Route == "JP01");
+    Assert(NetworkTest.FindRoute(snapshot, target, 1253, start, new HashSet<string>()) is null);
+    Assert(NetworkTest.FindRoute(snapshot, new Uri("https://sub.example.com/"), 1254, start, new HashSet<string>()) is null);
+    Assert(NetworkTest.FindRoute(snapshot, target, 1254, start, new HashSet<string> { row.Id }) is null);
+    row.FirstSeen = start.AddSeconds(-1);
+    Assert(NetworkTest.FindRoute(snapshot, target, 1254, start, new HashSet<string>()) is null);
+    row.FirstSeen = start.AddSeconds(1);
+    snapshot.Demo = true;
+    Assert(NetworkTest.FindRoute(snapshot, target, 1254, start, new HashSet<string>()) is null);
+});
+
 Check("built-in application catalog resolves exact names and aliases without guessing", () =>
 {
     Assert(ApplicationCatalog.Count == 52);
@@ -248,3 +292,27 @@ static ConnectionRow Row(string kind, string[] chains, string path = @"C:\Apps\b
     App = "browser.exe", AppKey = path.ToLowerInvariant(), ProcessPath = path,
     Active = true, Route = new RouteInfo { Kind = kind, Chains = chains.ToList() }
 };
+
+static async Task<(NetworkTestResult Result, string Request)> MeasureNetworkFixture(bool useProxy)
+{
+    using var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+    listener.Start();
+    using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+    var port = ((System.Net.IPEndPoint)listener.LocalEndpoint).Port;
+    var receiver = Task.Run(async () =>
+    {
+        using var client = await listener.AcceptTcpClientAsync(deadline.Token);
+        using var stream = client.GetStream();
+        using var reader = new StreamReader(stream);
+        var line = await reader.ReadLineAsync(deadline.Token) ?? "";
+        string? header;
+        do { header = await reader.ReadLineAsync(deadline.Token); } while (!string.IsNullOrEmpty(header));
+        await stream.WriteAsync("HTTP/1.1 302 Found\r\nLocation: http://example.invalid/should-not-be-contacted\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"u8.ToArray(), deadline.Token);
+        return line;
+    }, deadline.Token);
+    var loopback = new Uri($"http://127.0.0.1:{port}");
+    var target = useProxy ? new Uri("http://example.test/sample") : new Uri(loopback, "/sample");
+    var result = await NetworkTest.ProbeAsync(target, useProxy ? NetworkTestMode.LocalHttpProxy : NetworkTestMode.NoHttpProxy,
+        useProxy ? loopback : null, deadline.Token);
+    return (result, await receiver);
+}
