@@ -2,7 +2,7 @@ name: Windows smoke test (temporary)
 on:
   push:
     branches: ['dot/windows-smoke-test']
-    paths: ['.github/workflows/dot-windows-smoke.yml']
+    paths: ['.github/workflows/dot-windows-smoke.yml', '**.go', 'ClashLens.Desktop/**', 'ClashLens.Desktop.Core/**', 'ClashLens.Desktop.Tests/**']
 
 permissions:
   contents: read

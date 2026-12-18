@@ -45,6 +45,7 @@ type Monitor struct {
 	demo               bool
 	started            time.Time
 	collector          PacketCollector
+	collectNative      func() ([]Socket, NativeStatus)
 	collectorOnce      sync.Once
 	controlPort        uint16
 	inventoryChecked   time.Time
@@ -55,7 +56,7 @@ func (m *Monitor) SetControlPort(port uint16) {
 }
 
 func NewMonitor(demo bool) *Monitor {
-	return &Monitor{engine: NewEngine(), demo: demo, started: time.Now(), collector: newPacketCollector(), controllers: map[string]*controllerRuntime{}, controllerStatuses: map[string]ControllerStatus{}, discover: discoverControllerCandidates, view: ViewSnapshot{Demo: demo, Rows: []Row{}, Controllers: []ControllerStatus{}, Discovery: DiscoveryStatus{State: "idle", Message: "等待自动发现本机代理数据源"}, Capture: CaptureStatus{State: "starting", Interfaces: []string{}}, Inventory: EgressInventory{Interfaces: []EgressInterface{}, DefaultRoutes: []EgressDefaultRoute{}, SystemProxies: []EgressSystemProxy{}, LocalServices: []EgressLocalService{}}, Error: ""}}
+	return &Monitor{engine: NewEngine(), demo: demo, started: time.Now(), collector: newPacketCollector(), collectNative: nativeCollect, controllers: map[string]*controllerRuntime{}, controllerStatuses: map[string]ControllerStatus{}, discover: discoverControllerCandidates, view: ViewSnapshot{Demo: demo, Rows: []Row{}, Controllers: []ControllerStatus{}, Discovery: DiscoveryStatus{State: "idle", Message: "等待自动发现本机代理数据源"}, Capture: CaptureStatus{State: "starting", Interfaces: []string{}}, Inventory: EgressInventory{Interfaces: []EgressInterface{}, DefaultRoutes: []EgressDefaultRoute{}, SystemProxies: []EgressSystemProxy{}, LocalServices: []EgressLocalService{}}, Error: ""}}
 }
 
 func (m *Monitor) Start(ctx context.Context) {
@@ -138,7 +139,7 @@ func (m *Monitor) poll() {
 		m.mu.Unlock()
 		return
 	} else {
-		sockets, native = nativeCollect()
+		sockets, native = m.collectNative()
 		if time.Since(inventoryChecked) >= 5*time.Second {
 			inventory = nativeEgressInventory(sockets)
 			inventoryChecked = time.Now()

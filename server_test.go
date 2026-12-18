@@ -77,7 +77,7 @@ func TestNormalMonitorStartsWithEmptyLiveRowsAndCaptureStatus(t *testing.T) {
 }
 
 func TestConnectionChangeResetsHistoryFromPreviousCore(t *testing.T) {
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.mu.Lock()
 	m.engine.Update(time.Now(), &ClashSnapshot{Connections: []ClashConnection{{ID: "old", Chains: []string{"US01"}}}}, nil,
 		[]Socket{{Network: "tcp", LocalIP: "192.0.2.10", LocalPort: 51000, RemoteIP: "198.51.100.20", RemotePort: 443, PID: 55, Captured: true, State: "CLOSED", ObservedAt: time.Now()}}, true)
@@ -104,4 +104,10 @@ func TestConnectionChangeResetsHistoryFromPreviousCore(t *testing.T) {
 	if strings.Contains(string(b), "hidden-test-credential") {
 		t.Fatal("secret exported")
 	}
+}
+
+func newMonitorWithoutHostConnections() *Monitor {
+	m := NewMonitor(false)
+	m.collectNative = func() ([]Socket, NativeStatus) { return nil, NativeStatus{} }
+	return m
 }

@@ -14,7 +14,7 @@ func TestDiscoveryDoesNotReportProxyListenersAsBrokenControllers(t *testing.T) {
 	}))
 	defer proxy.Close()
 	api := controllerFixture(t, "Actual-Node", "")
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{
 			{Endpoint: proxy.URL, Source: "listener:verge-mihomo.exe"},
@@ -31,7 +31,7 @@ func TestDiscoveryDoesNotReportProxyListenersAsBrokenControllers(t *testing.T) {
 
 func TestDiscoveryPreservesConfiguredFailuresAndPreviouslyVerifiedControllers(t *testing.T) {
 	api := controllerFixture(t, "Actual-Node", "")
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	source := "listener:verge-mihomo.exe"
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{{Endpoint: api.URL, Source: source}}
@@ -44,7 +44,7 @@ func TestDiscoveryPreservesConfiguredFailuresAndPreviouslyVerifiedControllers(t 
 	if v := m.Snapshot(); len(v.Controllers) != 1 || v.Controllers[0].State != "unavailable" {
 		t.Fatalf("a previously verified controller must retain its failure diagnostics: %+v", v.Controllers)
 	}
-	m = NewMonitor(false)
+	m = newMonitorWithoutHostConnections()
 	source = "config:clash-verge.yaml"
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{{Endpoint: api.URL, Source: source}}
@@ -81,7 +81,7 @@ func controllerFixture(t *testing.T, node, secret string) *httptest.Server {
 func TestAutomaticDiscoveryConnectsTwoControllersWithoutLeakingCredentials(t *testing.T) {
 	a := controllerFixture(t, "Node-A", "credential-A")
 	b := controllerFixture(t, "Node-B", "credential-B")
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{
 			{Endpoint: a.URL, Source: "fixture-config-a", Secret: "credential-A"},
@@ -116,7 +116,7 @@ func TestAutomaticDiscoveryConnectsTwoControllersWithoutLeakingCredentials(t *te
 
 func TestDiscoveryReportsAuthenticationInsteadOfInventingNodes(t *testing.T) {
 	s := controllerFixture(t, "Private-Node", "correct-secret")
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{{Endpoint: s.URL, Source: "fixture-config"}}
 	}
@@ -131,7 +131,7 @@ func TestDiscoveryReportsAuthenticationInsteadOfInventingNodes(t *testing.T) {
 func TestOneUnavailableControllerDoesNotInvalidateOtherController(t *testing.T) {
 	a := controllerFixture(t, "Node-A", "")
 	b := controllerFixture(t, "Node-B", "")
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{{Endpoint: a.URL, Source: "fixture-a"}, {Endpoint: b.URL, Source: "fixture-b"}}
 	}
@@ -159,7 +159,7 @@ func TestDiscoveryRejectsUnrelatedJSONService(t *testing.T) {
 		w.Write([]byte(`{"ok":true}`))
 	}))
 	defer s.Close()
-	m := NewMonitor(false)
+	m := newMonitorWithoutHostConnections()
 	m.discover = func([]Socket) []ControllerCandidate {
 		return []ControllerCandidate{{Endpoint: s.URL, Source: "fixture-service"}}
 	}
