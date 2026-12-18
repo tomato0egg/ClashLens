@@ -81,7 +81,12 @@
         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock Text="配色" Margin="0,0,6,0" VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}" />
           <ComboBox x:Name="ThemePicker" Width="106" MinHeight="30" Padding="9,4,24,4" Style="{StaticResource FilterCombo}"
-                    DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemePicker_SelectionChanged" AutomationProperties.AutomationId="ThemePicker" AutomationProperties.Name="界面配色" />
+                    DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="ThemePicker_SelectionChanged" AutomationProperties.AutomationId="ThemePicker" AutomationProperties.Name="界面配色">
+            <ComboBox.ItemContainerStyle><Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+              <Setter Property="AutomationProperties.AutomationId" Value="{Binding Id}" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            </Style></ComboBox.ItemContainerStyle>
+          </ComboBox>
           <Button Content="数据源" Style="{StaticResource ActionButton}" MinHeight="30" Padding="10,4" Margin="8,0,0,0" Click="SettingsButton_Click" />
         </StackPanel>
       </Grid>

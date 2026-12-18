@@ -101,22 +101,35 @@ jobs:
               if (-not $select) { throw 'Theme picker is missing' }
               $expand = $select.GetCurrentPattern([Windows.Automation.ExpandCollapsePattern]::Pattern)
               $expand.Expand()
+              $idCondition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::AutomationIdProperty, $expected)
               $nameCondition = [Windows.Automation.PropertyCondition]::new(
                 [Windows.Automation.AutomationElement]::NameProperty, $name)
-              $item = $null
-              for ($attempt = 0; $attempt -lt 8; $attempt++) {
-                $item = $select.FindFirst([Windows.Automation.TreeScope]::Descendants, $nameCondition)
-                if (-not $item) {
-                  $processCondition = [Windows.Automation.PropertyCondition]::new(
-                    [Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$desktop.Id)
-                  $ownTheme = [Windows.Automation.AndCondition]::new($nameCondition, $processCondition)
-                  $item = [Windows.Automation.AutomationElement]::RootElement.FindFirst([Windows.Automation.TreeScope]::Descendants, $ownTheme)
+              $typeCondition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+              $processCondition = [Windows.Automation.PropertyCondition]::new(
+                [Windows.Automation.AutomationElement]::ProcessIdProperty, [int]$desktop.Id)
+              $conditions = @(
+                [Windows.Automation.AndCondition]::new($idCondition, $processCondition),
+                [Windows.Automation.AndCondition]::new(
+                  [Windows.Automation.AndCondition]::new($nameCondition, $typeCondition), $processCondition)
+              )
+              $selection = $null
+              for ($attempt = 0; $attempt -lt 10 -and -not $selection; $attempt++) {
+                foreach ($condition in $conditions) {
+                  foreach ($item in [Windows.Automation.AutomationElement]::RootElement.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)) {
+                    $candidate = $null
+                    if ($item.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern, [ref]$candidate)) {
+                      $selection = $candidate
+                      break
+                    }
+                  }
+                  if ($selection) { break }
                 }
-                if ($item) { break }
-                Start-Sleep -Milliseconds 200
+                if (-not $selection) { Start-Sleep -Milliseconds 200 }
               }
-              if (-not $item) { throw "Theme not present: $name" }
-              $item.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Select()
+              if (-not $selection) { throw "Selectable theme not present: $name" }
+              $selection.Select()
               if ($expand.Current.ExpandCollapseState -eq [Windows.Automation.ExpandCollapseState]::Expanded) { $expand.Collapse() }
               $settings = Join-Path $env:LOCALAPPDATA 'ClashLens/settings.json'
               for ($attempt = 0; $attempt -lt 10; $attempt++) {
